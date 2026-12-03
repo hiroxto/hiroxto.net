@@ -15,16 +15,32 @@ const renderChart = (entries = candidates, gasolinePrice: number | string = 1) =
             <DistanceComparisonChart candidates={entries} gasolinePrice={gasolinePrice} fuelEfficiency={1} />
         </MantineProvider>,
     );
+const layoutSize = (element: HTMLElement) => {
+    if (element.tagName === 'SPAN') {
+        return { width: (element.textContent?.length || 1) * 7, height: 16 };
+    }
+    // 凡例が描画領域の高さを占有しないよう、ほかの要素より低くする。
+    return { width: 640, height: element.classList.contains('recharts-legend-wrapper') ? 40 : 300 };
+};
 
 describe('DistanceComparisonChart', () => {
     beforeEach(() => {
         // jsdomにはレイアウトがないため、ブラウザの測定結果だけを補う。グラフ本体は実物を使う。
+        // rechartsが使う測定APIはバージョンで変わるため、どのAPIで測っても同じ大きさになるようにする。
         vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-            const contentHeight = this.tagName === 'SPAN' ? 16 : 300;
-            const height = this.classList.contains('recharts-legend-wrapper') ? 40 : contentHeight;
-            const width = this.tagName === 'SPAN' ? (this.textContent?.length || 1) * 7 : 640;
-            return { width, height, top: 0, left: 0, right: 640, bottom: height, x: 0, y: 0, toJSON: () => ({}) };
+            const { width, height } = layoutSize(this);
+            return { width, height, top: 0, left: 0, right: width, bottom: height, x: 0, y: 0, toJSON: () => ({}) };
         });
+        for (const [property, dimension] of [
+            ['clientWidth', 'width'],
+            ['offsetWidth', 'width'],
+            ['clientHeight', 'height'],
+            ['offsetHeight', 'height'],
+        ] as const) {
+            vi.spyOn(HTMLElement.prototype, property, 'get').mockImplementation(function (this: HTMLElement) {
+                return layoutSize(this)[dimension];
+            });
+        }
     });
     afterEach(() => vi.restoreAllMocks());
     it('範囲を変更すると同額帯と最安候補の区間を更新し、無効な範囲は描画しない', async () => {
