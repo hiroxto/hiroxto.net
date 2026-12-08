@@ -16,9 +16,11 @@ export type PlannerAction =
     | { type: 'remove-last' }
     | { type: 'append' };
 
-const emptyRow = (): PlannerRow => ({ lineId: null, stationId: null });
+function emptyRow(): PlannerRow {
+    return { lineId: null, stationId: null };
+}
 /** 末尾の入力行を用意し、路線候補が単一の場合だけ自動入力する。 */
-const prepareNextRow = (state: PlannerState): PlannerState => {
+function prepareNextRow(state: PlannerState): PlannerState {
     if (getPlannerStationError(state)) return { ...state, rows: [] };
     const rows = [...state.rows];
     const last = rows.at(-1);
@@ -31,19 +33,21 @@ const prepareNextRow = (state: PlannerState): PlannerState => {
         if (options.length === 1) rows[index] = { ...rows[index], lineId: options[0].value as LineId };
     }
     return next;
-};
+}
 
-export const createPlannerState = (
+export function createPlannerState(
     fromStationId: StationId | null = null,
     toStationId: StationId | null = null,
-): PlannerState => prepareNextRow({ fromStationId, toStationId, rows: [] });
+): PlannerState {
+    return prepareNextRow({ fromStationId, toStationId, rows: [] });
+}
 
 /** 入力済み経路を保持できる場合は、発着駅を変更した後の入力状態を返す。nullなら元の入力を残し、経路を破棄するか確認する。 */
-export const tryChangePlannerStations = (
+export function tryChangePlannerStations(
     state: PlannerState,
     fromStationId: StationId | null,
     toStationId: StationId | null,
-): PlannerState | null => {
+): PlannerState | null {
     if (fromStationId === state.fromStationId && toStationId === state.toStationId) return state;
     if (!state.rows.some((row) => row.lineId != null || row.stationId != null)) {
         return createPlannerState(fromStationId, toStationId);
@@ -70,9 +74,9 @@ export const tryChangePlannerStations = (
         return getPlannerStationOptions(withLine, index).some((option) => !option.disabled);
     });
     return canComplete ? prepared : null;
-};
+}
 
-export const updatePlanner = (state: PlannerState, action: PlannerAction): PlannerState => {
+export function updatePlanner(state: PlannerState, action: PlannerAction): PlannerState {
     if (action.type === 'stations')
         return tryChangePlannerStations(state, action.fromStationId, action.toStationId) ?? state;
     if (action.type === 'remove-last') return { ...state, rows: state.rows.slice(0, -1) };
@@ -110,10 +114,10 @@ export const updatePlanner = (state: PlannerState, action: PlannerAction): Plann
         });
     }
     return prepareNextRow({ ...state, rows: state.rows.slice(0, action.index + 1) });
-};
+}
 
 /** nullの場合は未完成入力の破棄確認が必要。呼出側は承諾まで元の状態を保持する。 */
-export const reversePlanner = (state: PlannerState): PlannerState | null => {
+export function reversePlanner(state: PlannerState): PlannerState | null {
     const result = buildPlannerResult(state);
     if (result) {
         const reversed: PlannerState = {
@@ -128,4 +132,4 @@ export const reversePlanner = (state: PlannerState): PlannerState | null => {
     }
     if (state.rows.some((row) => row.lineId != null || row.stationId != null)) return null;
     return createPlannerState(state.toStationId, state.fromStationId);
-};
+}

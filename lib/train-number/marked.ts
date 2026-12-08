@@ -2,7 +2,7 @@ import { Marked, type Tokens } from 'marked';
 
 const slugCounts = new Map<string, number>();
 
-const createHeadingId = (value: string): string => {
+function createHeadingId(value: string): string {
     const normalized = value
         .trim()
         .toLowerCase()
@@ -18,9 +18,9 @@ const createHeadingId = (value: string): string => {
     }
 
     return `${normalized}-${count}`;
-};
+}
 
-export const renderTrainNumberMarkdown = (source: string): string => {
+export function renderTrainNumberMarkdown(source: string): string {
     slugCounts.clear();
 
     const marked = new Marked({
@@ -39,4 +39,4 @@ export const renderTrainNumberMarkdown = (source: string): string => {
     });
 
     return marked.parse(source) as string;
-};
+}

@@ -10,9 +10,11 @@ const generatedDirPath = path.resolve(__dirname, '../lib/train-number/gen');
 // 改正版を追加するときは、対応する content/*.md と同じファイル名を追記する。
 const fileNames = ['2018-03-17', '2019-03-16', '2020-03-14', '2021-03-13'] as const;
 
-const normalizeLineEndings = (value: string): string => value.replaceAll('\r\n', '\n');
+function normalizeLineEndings(value: string): string {
+    return value.replaceAll('\r\n', '\n');
+}
 
-const createGeneratedSource = (markdownContent: string, sourceFileName: string): string => {
+function createGeneratedSource(markdownContent: string, sourceFileName: string): string {
     const normalizedContent = normalizeLineEndings(markdownContent);
     const hasTrailingNewline = normalizedContent.endsWith('\n');
     const lines = (hasTrailingNewline ? normalizedContent.slice(0, -1) : normalizedContent).split('\n');
@@ -26,9 +28,9 @@ const createGeneratedSource = (markdownContent: string, sourceFileName: string):
         suffixLine,
         '',
     ].join('\n');
-};
+}
 
-const main = async (): Promise<void> => {
+async function main(): Promise<void> {
     for (const fileName of fileNames) {
         const markdownFilePath = path.join(contentDirPath, `${fileName}.md`);
         const generatedFilePath = path.join(generatedDirPath, `${fileName}.ts`);
@@ -37,6 +39,6 @@ const main = async (): Promise<void> => {
 
         await writeFile(generatedFilePath, generatedSource, 'utf8');
     }
-};
+}
 
 await main();

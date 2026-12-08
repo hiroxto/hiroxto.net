@@ -10,13 +10,13 @@ interface RouteStationValidationInput {
 }
 
 /** 空欄と自分自身の行を除外し、発着駅、発駅、着駅、他の経路行の順に重複を検証する。 */
-export const getRouteStationError = ({
+export function getRouteStationError({
     index,
     station,
     departure,
     destination,
     routes,
-}: RouteStationValidationInput): string | null => {
+}: RouteStationValidationInput): string | null {
     const stationSchema = z
         .string()
         .trim()
@@ -31,4 +31,4 @@ export const getRouteStationError = ({
         );
     const result = stationSchema.safeParse(station);
     return result.success ? null : result.error.issues[0].message;
-};
+}

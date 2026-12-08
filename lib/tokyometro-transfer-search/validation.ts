@@ -69,13 +69,13 @@ const searchFormSchema = z
  * 探索時間、発着駅、改札外乗換の利用許可・必須地点・最大回数の順に検証し、成功時は検索条件を返す。
  * 発着駅のIDが同じ場合や、発着駅が異駅名乗換の両端に当たる場合は、同一駅として検証エラーにする。
  */
-export const parseTokyoMetroTransferSearchForm = (input: {
+export function parseTokyoMetroTransferSearchForm(input: {
     durationLimitMs: number;
     stations: { fromStationId: string | null; toStationId: string | null };
     outsideTransferIds: string[];
     requiredOutsideTransferIds?: string[];
     maximumOutsideTransferCount?: number | null;
-}): { error: null; data: z.output<typeof searchFormSchema> } | { error: string; data: null } => {
+}): { error: null; data: z.output<typeof searchFormSchema> } | { error: string; data: null } {
     const result = searchFormSchema.safeParse(input);
     return result.success ? { error: null, data: result.data } : { error: result.error.issues[0].message, data: null };
-};
+}

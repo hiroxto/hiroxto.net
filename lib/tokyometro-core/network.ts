@@ -141,16 +141,16 @@ const insideAndOutsideTransferKeys = new Set(
 );
 
 /** 同駅の路線ペアに許可する乗換種別を返す。両方使える場合は改札外を先にする。 */
-export const getSameStationTransferTypes = (
+export function getSameStationTransferTypes(
     stationId: StationId,
     fromLineId: LineId,
     toLineId: LineId,
-): TransferType[] => {
+): TransferType[] {
     // 方向を区別しない駅・路線ペアの照合キー。
     const key = [stationId, ...[fromLineId, toLineId].sort()].join(':');
     if (insideAndOutsideTransferKeys.has(key)) return ['outside', 'inside'];
     return outsideTransferKeys.has(key) ? ['outside'] : ['inside'];
-};
+}
 
 /** 複数の路線が乗り入れる駅と、異駅名乗換の両端の駅。乗車区間の終点候補に使う。 */
 export const transferStationIds = new Set<StationId>([

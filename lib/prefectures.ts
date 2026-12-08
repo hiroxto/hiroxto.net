@@ -109,4 +109,6 @@ export const jisX0401Prefectures = prefectureCodeNameEntries.map(([code, name]) 
 
 const prefectureNameByCode = new Map<PrefectureCode, string>(prefectureCodeNameEntries);
 
-export const getPrefectureNameByCode = (code: PrefectureCode) => prefectureNameByCode.get(code);
+export function getPrefectureNameByCode(code: PrefectureCode) {
+    return prefectureNameByCode.get(code);
+}

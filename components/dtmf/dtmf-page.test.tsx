@@ -76,10 +76,10 @@ class FakeAudioContext {
     }
 }
 
-const renderPage = () => {
+function renderPage() {
     vi.stubGlobal('AudioContext', FakeAudioContext);
     return renderWithMantine(<DtmfPage />);
-};
+}
 
 describe('DtmfPage', () => {
     afterEach(() => {

@@ -11,10 +11,10 @@ interface SoundButtonProps extends ButtonProps {
 export function SoundButton({ soundType, onClick, ...props }: SoundButtonProps) {
     const playSound = useSound(soundType);
 
-    const handleClick = () => {
+    function handleClick() {
         playSound();
         onClick();
-    };
+    }
 
     return <Button radius="sm" {...props} onClick={handleClick} />;
 }

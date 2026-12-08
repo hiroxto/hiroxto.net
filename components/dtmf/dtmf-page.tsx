@@ -48,7 +48,9 @@ const highFrequencies = [1209, 1336, 1477, 1633];
 const keyByLabel = new Map(dtmfKeys.flat().map((key) => [key.label, key]));
 const synthesizedToneDurationMs = 150;
 
-const findKeyForKeyboardEvent = (event: KeyboardEvent) => keyByLabel.get(event.key.toUpperCase());
+function findKeyForKeyboardEvent(event: KeyboardEvent) {
+    return keyByLabel.get(event.key.toUpperCase());
+}
 
 export function DtmfPage() {
     const audioContextRef = useRef<AudioContext | null>(null);
@@ -126,7 +128,7 @@ export function DtmfPage() {
     );
 
     useEffect(() => {
-        const handleKeyDown = (event: KeyboardEvent) => {
+        function handleKeyDown(event: KeyboardEvent) {
             const isAltGraph = event.getModifierState('AltGraph');
             if (event.metaKey || (!isAltGraph && (event.ctrlKey || event.altKey))) {
                 return;
@@ -139,13 +141,15 @@ export function DtmfPage() {
 
             event.preventDefault();
             startTone(key, `keyboard:${event.code}`);
-        };
+        }
 
-        const handleKeyUp = (event: KeyboardEvent) => {
+        function handleKeyUp(event: KeyboardEvent) {
             stopTone(`keyboard:${event.code}`);
-        };
+        }
 
-        const handleWindowBlur = () => stopTone();
+        function handleWindowBlur() {
+            return stopTone();
+        }
 
         window.addEventListener('keydown', handleKeyDown);
         window.addEventListener('keyup', handleKeyUp);

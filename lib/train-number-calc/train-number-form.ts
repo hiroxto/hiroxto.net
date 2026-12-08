@@ -21,7 +21,7 @@ export const trainNumberSchema = z.object({
 
 export type TrainNumberFormValues = z.infer<typeof trainNumberSchema>;
 
-export const getTrainNumberErrorMessage = (trainNumber: string): string | null => {
+export function getTrainNumberErrorMessage(trainNumber: string): string | null {
     const parseResult = trainNumberSchema.safeParse({ trainNumber });
 
     if (parseResult.success) {
@@ -29,4 +29,4 @@ export const getTrainNumberErrorMessage = (trainNumber: string): string | null =
     }
 
     return parseResult.error.issues[0]?.message ?? '列車番号の入力に失敗しました。';
-};
+}

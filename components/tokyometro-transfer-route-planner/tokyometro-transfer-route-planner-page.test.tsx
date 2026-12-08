@@ -5,22 +5,22 @@ import { describe, expect, it } from 'vitest';
 import { TokyoMetroTransferRoutePlannerPage } from './tokyometro-transfer-route-planner-page';
 
 type User = ReturnType<typeof userEvent.setup>;
-const choose = async (user: User, label: string, name: RegExp) => {
+async function choose(user: User, label: string, name: RegExp) {
     const input = screen.getByRole('combobox', { name: label });
     await user.click(input);
     await user.click(await screen.findByRole('option', { name }));
-};
-const station = async (user: User, label: string, query: string) => {
+}
+async function station(user: User, label: string, query: string) {
     const input = screen.getByRole('combobox', { name: label });
     await user.click(input);
     await user.clear(input);
     await user.type(input, query);
     await user.click(await screen.findByRole('option', { name: new RegExp(`^${query}｜`) }));
-};
-const endpoints = async (user: User, from: string, to: string) => {
+}
+async function endpoints(user: User, from: string, to: string) {
     await station(user, '乗車駅', from);
     await station(user, '降車駅', to);
-};
+}
 
 // 実際の候補探索を使うため、全体テストの並列実行で5秒を超えても操作の検証を完了させる。
 describe('改札外乗換経路作成の画面', { timeout: 15_000 }, () => {

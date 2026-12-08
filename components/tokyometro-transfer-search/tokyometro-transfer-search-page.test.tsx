@@ -49,7 +49,7 @@ const inarichoToIriyaRoute: RouteResult = {
 };
 
 let workerRoute = inarichoToIriyaRoute;
-let workerRouteForRequest = (_request: RouteSearchRequest): RouteResult => workerRoute;
+let workerRouteForRequest: (request: RouteSearchRequest) => RouteResult = () => workerRoute;
 
 class WorkerMock {
     onmessage: ((event: MessageEvent<RouteSearchResponse>) => void) | null = null;
@@ -82,7 +82,7 @@ class WorkerMock {
     terminate() {}
 }
 
-const getActiveOption = (input: HTMLElement, name: RegExp) => {
+function getActiveOption(input: HTMLElement, name: RegExp) {
     const listboxId = input.getAttribute('aria-controls');
     const option = screen.getAllByText(name).find((element) => element.closest('[role="listbox"]')?.id === listboxId);
 
@@ -91,7 +91,7 @@ const getActiveOption = (input: HTMLElement, name: RegExp) => {
     }
 
     return option;
-};
+}
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ push: pushMock }),

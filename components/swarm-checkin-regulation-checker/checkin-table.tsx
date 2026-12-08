@@ -10,7 +10,7 @@ type Props = {
     computeReleaseAt?: (checkin: CheckinItem) => string;
 };
 
-export const CheckinTable = ({ checkins, limit, showReleaseAt, placeHeader, computeReleaseAt }: Props) => {
+export function CheckinTable({ checkins, limit, showReleaseAt, placeHeader, computeReleaseAt }: Props) {
     const rows = checkins.map((checkin, index) => (
         <Table.Tr key={checkin.id} bg={limit != null && index + 1 >= limit ? 'var(--mantine-color-red-0)' : undefined}>
             <Table.Td>{index + 1}</Table.Td>
@@ -33,4 +33,4 @@ export const CheckinTable = ({ checkins, limit, showReleaseAt, placeHeader, comp
             <Table.Tbody>{rows}</Table.Tbody>
         </Table>
     );
-};
+}

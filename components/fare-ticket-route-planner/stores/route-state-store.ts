@@ -32,12 +32,14 @@ interface RouteStateActions {
     reconstruct: (state: Partial<RouteState>) => void;
 }
 
-export const createRoute = (): Route => ({ id: crypto.randomUUID(), line: '', station: '' });
+export function createRoute(): Route {
+    return { id: crypto.randomUUID(), line: '', station: '' };
+}
 
-const emptyRoutes = (routes: Route[]): Route[] => {
+function emptyRoutes(routes: Route[]): Route[] {
     const first = routes[0];
     return first?.line === '' && first.station === '' ? [first] : [createRoute()];
-};
+}
 
 interface RouteHistoryState {
     past: RouteState[];
@@ -45,15 +47,17 @@ interface RouteHistoryState {
     editGroup: string | null;
 }
 
-const snapshot = (state: RouteState): RouteState => ({
-    month: state.month,
-    day: state.day,
-    dateOption: state.dateOption,
-    departure: state.departure,
-    destination: state.destination,
-    routes: state.routes,
-    notes: state.notes,
-});
+function snapshot(state: RouteState): RouteState {
+    return {
+        month: state.month,
+        day: state.day,
+        dateOption: state.dateOption,
+        departure: state.departure,
+        destination: state.destination,
+        routes: state.routes,
+        notes: state.notes,
+    };
+}
 
 // 発着・日付・備考・全経路を一緒に復元する。入力欄のblurと別操作で連続入力を区切る。
 // 現在の入力だけを永続化し、読み込み直したときに履歴は空にする。
@@ -61,21 +65,22 @@ export const useRouteStateStore = create<RouteState & RouteStateActions & RouteH
     devtools(
         persist(
             (set, get) => {
-                const history = (): EditHistory<RouteState> => {
+                function history(): EditHistory<RouteState> {
                     const state = get();
                     return { past: state.past, present: snapshot(state), future: state.future, group: state.editGroup };
-                };
-                const restore = (next: EditHistory<RouteState>) =>
-                    set({
+                }
+                function restore(next: EditHistory<RouteState>) {
+                    return set({
                         ...next.present,
                         past: next.past,
                         future: next.future,
                         editGroup: next.group,
                     });
-                const edit = (
+                }
+                function edit(
                     update: Partial<RouteState> | ((state: RouteState) => Partial<RouteState>),
                     group: string | null = null,
-                ) => {
+                ) {
                     const previous = history();
                     const next = {
                         ...previous.present,
@@ -84,7 +89,7 @@ export const useRouteStateStore = create<RouteState & RouteStateActions & RouteH
                     const result = recordEdit(previous, next, group);
                     if (result !== previous) restore(result);
                     else if (group == null) set({ editGroup: null });
-                };
+                }
                 return {
                     past: [],
                     future: [],

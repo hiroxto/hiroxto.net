@@ -1,22 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { compareDistances, type DistanceCandidate, parseDistanceRange } from './distance-comparison';
 
-const rental = (id: string, usageFee: number): DistanceCandidate => ({
-    id,
-    label: id,
-    service: 'rentalCar',
-    usageFee,
-    allDistance: false,
-    toyotaPlan: '12',
-    toyotaHours: '',
-});
-const times = (id: string, usageFee: number, allDistance = false): DistanceCandidate => ({
-    ...rental(id, usageFee),
-    service: 'timesCar',
-    allDistance,
-});
-const compare = (candidates: DistanceCandidate[], minKm = 0, maxKm = 5, gasolinePrice = 1, fuelEfficiency = 1) =>
-    compareDistances({ candidates, gasolinePrice, fuelEfficiency, range: { minKm, maxKm } });
+function rental(id: string, usageFee: number): DistanceCandidate {
+    return {
+        id,
+        label: id,
+        service: 'rentalCar',
+        usageFee,
+        allDistance: false,
+        toyotaPlan: '12',
+        toyotaHours: '',
+    };
+}
+function times(id: string, usageFee: number, allDistance = false): DistanceCandidate {
+    return {
+        ...rental(id, usageFee),
+        service: 'timesCar',
+        allDistance,
+    };
+}
+function compare(candidates: DistanceCandidate[], minKm = 0, maxKm = 5, gasolinePrice = 1, fuelEfficiency = 1) {
+    return compareDistances({ candidates, gasolinePrice, fuelEfficiency, range: { minKm, maxKm } });
+}
 
 describe('parseDistanceRange', () => {
     it('0.1km刻みの範囲と上限10000kmを受け付ける', () => {

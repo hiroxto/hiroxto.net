@@ -97,7 +97,7 @@ export type RouteSearchResult = {
 const stationBits = new Map(stationIds.map((stationId, index) => [stationId, BigInt(1) << BigInt(index)]));
 
 /** 駅IDに対応するビットを返す。未登録の駅IDはエラーにする。 */
-const getStationBit = (stationId: StationId): bigint => {
+function getStationBit(stationId: StationId): bigint {
     // 対象駅に割り当てた1ビット。
     const bit = stationBits.get(stationId);
 
@@ -106,7 +106,7 @@ const getStationBit = (stationId: StationId): bigint => {
     }
 
     return bit;
-};
+}
 
 /** 改札外乗換1回に対応する地点。同駅なら1駅、異駅名なら接続する2駅を持つ。 */
 type OutsideOpportunity = {
@@ -190,7 +190,7 @@ for (const [stationId, edges] of graph) {
 }
 
 /** excludedStationIdを通らずに、開始駅から到達できる駅を深さ優先で列挙する。 */
-const getReachableStations = (startStationId: StationId, excludedStationId: StationId): Set<StationId> => {
+function getReachableStations(startStationId: StationId, excludedStationId: StationId): Set<StationId> {
     // 開始駅から到達済みの駅。重複探索の防止にも使う。
     const reachableStations = new Set<StationId>();
     // 隣接駅をまだ調べていない駅のスタック。
@@ -212,16 +212,16 @@ const getReachableStations = (startStationId: StationId, excludedStationId: Stat
     }
 
     return reachableStations;
-};
+}
 
 /**
  * 着駅を通らずに発駅から到達でき、発駅を通らずに着駅からも到達できる改札外乗換地点の集合を返す。
  * 異駅名の乗換は両駅とも条件を満たす必要がある。経路の存在判定ではなく候補の絞り込みに使う。
  */
-const getOutsideOpportunityMaskBetweenEndpoints = (
+function getOutsideOpportunityMaskBetweenEndpoints(
     originStationId: StationId,
     destinationStationId: StationId,
-): number => {
+): number {
     // 着駅を通らずに発駅から到達できる駅。
     const reachableFromOrigin = getReachableStations(originStationId, destinationStationId);
     // 発駅を通らずに着駅から到達できる駅。
@@ -240,7 +240,7 @@ const getOutsideOpportunityMaskBetweenEndpoints = (
     }
 
     return mask;
-};
+}
 
 /** 到達判定用の隣接駅一覧。駅のビットをあらかじめ保持して探索中の参照を減らす。 */
 const physicalNeighbors = new Map(
@@ -258,12 +258,12 @@ const outsideOpportunityStationMasks = outsideOpportunities.map(({ stationIds })
  * 訪問済み駅への再進入を禁止したグラフで、着駅と未使用の必須乗換地点の全駅への到達可否を調べる。
  * 現在駅からの出発は許可する。路線や通過順を考慮しないため、到達できることは経路が存在するための必要条件となる。
  */
-const canReachRequiredStations = (
+function canReachRequiredStations(
     stationId: StationId,
     destinationStationId: StationId,
     visitedStationMask: bigint,
     requiredOutsideMask: number,
-): boolean => {
+): boolean {
     // 再出発を許可する現在駅のビット。
     const currentBit = getStationBit(stationId);
     // 到達確認が残る着駅と必須乗換地点の駅。発見するたびにビットを消す。
@@ -289,10 +289,10 @@ const canReachRequiredStations = (
         }
     }
     return requiredStationMask === BigInt(0);
-};
+}
 
 /** 乗車記録を乗換の位置で区切り、連続する乗車の距離を合算して表示用の区間を作る。 */
-const buildLegs = (originStationId: StationId, steps: TraversalStep[]): RouteLeg[] => {
+function buildLegs(originStationId: StationId, steps: TraversalStep[]): RouteLeg[] {
     // 乗換ごとに確定した表示用乗車区間。
     const legs: RouteLeg[] = [];
     // 連続する乗車を集約中の区間。乗換直後はnull。
@@ -331,20 +331,20 @@ const buildLegs = (originStationId: StationId, steps: TraversalStep[]): RouteLeg
     }
 
     return legs;
-};
+}
 
 /**
  * 探索中の移動記録を表示用の経路へ変換する。改札外乗換がない場合はnull。
  * 発駅から着駅までの運賃と、発駅から各改札外出場駅までの運賃を比較し、最大値を採用する。
  * 異駅名の乗換では出場側の駅を使い、IC・きっぷそれぞれの最大値を求める。
  */
-const buildRouteResult = (
+function buildRouteResult(
     originStationId: StationId,
     destinationStationId: StationId,
     steps: TraversalStep[],
     shortestDistances: Map<StationId, number>,
     actualDistanceTenths: number,
-): RouteResult | null => {
+): RouteResult | null {
     // 移動記録から抽出した、経路順の乗換一覧。
     const transfers = steps
         .filter((step): step is TransferStep => step.kind === 'transfer')
@@ -371,7 +371,7 @@ const buildRouteResult = (
         actualDistanceTenths,
         ...calculateRouteFare(originStationId, destinationStationId, transfers, shortestDistances),
     };
-};
+}
 
 /** 同一路線で乗車し続け、乗換駅または着駅で終わる探索用区間。 */
 type MacroSegment = RideSegment & {
@@ -393,7 +393,7 @@ type MacroTransfer = {
 const macroTransferCache = new Map<string, MacroTransfer[]>();
 
 /** 共通の乗換候補に、検索で使用済み地点を管理するためのビットを付ける。 */
-const getMacroTransfers = (stationId: StationId, fromLineId: LineId): MacroTransfer[] => {
+function getMacroTransfers(stationId: StationId, fromLineId: LineId): MacroTransfer[] {
     const cacheKey = `${stationId}:${fromLineId}`;
     const cached = macroTransferCache.get(cacheKey);
     if (cached != null) return cached;
@@ -413,17 +413,13 @@ const getMacroTransfers = (stationId: StationId, fromLineId: LineId): MacroTrans
     });
     macroTransferCache.set(cacheKey, transfers);
     return transfers;
-};
+}
 
 /** 「開始駅ID:路線ID:着駅ID」から、検索用の駅・乗換地点の集合付き区間を引くキャッシュ。 */
 const macroSegmentCache = new Map<string, MacroSegment[]>();
 
 /** 着駅で打ち切った共通乗車区間に、駅の再訪・必須乗換地点の通過の判定用集合を付ける。 */
-const getMacroSegments = (
-    fromStationId: StationId,
-    lineId: LineId,
-    destinationStationId: StationId,
-): MacroSegment[] => {
+function getMacroSegments(fromStationId: StationId, lineId: LineId, destinationStationId: StationId): MacroSegment[] {
     const cacheKey = `${fromStationId}:${lineId}:${destinationStationId}`;
     const cached = macroSegmentCache.get(cacheKey);
     if (cached != null) return cached;
@@ -437,17 +433,20 @@ const getMacroSegments = (
     }));
     macroSegmentCache.set(cacheKey, segments);
     return segments;
-};
+}
 
 /** 改札外乗換数の降順、改札内乗換数・実乗車距離の昇順、経路キーの順で比較する。 */
-const compareRoutes = (first: RouteResult, second: RouteResult): number =>
-    second.outsideTransferCount - first.outsideTransferCount ||
-    first.insideTransferCount - second.insideTransferCount ||
-    first.actualDistanceTenths - second.actualDistanceTenths ||
-    first.key.localeCompare(second.key);
+function compareRoutes(first: RouteResult, second: RouteResult): number {
+    return (
+        second.outsideTransferCount - first.outsideTransferCount ||
+        first.insideTransferCount - second.insideTransferCount ||
+        first.actualDistanceTenths - second.actualDistanceTenths ||
+        first.key.localeCompare(second.key)
+    );
+}
 
 /** 最下位の立っているビットを順に消し、集合に含まれる改札外乗換地点数を数える。 */
-const countBits = (value: number): number => {
+function countBits(value: number): number {
     // まだ数えていないビット。
     let remaining = value;
     // これまでに数えたビット数。
@@ -459,7 +458,7 @@ const countBits = (value: number): number => {
     }
 
     return count;
-};
+}
 
 /** 返却候補数の上限。順位付け探索中もこの件数まで保持する。 */
 export const SEARCH_RESULT_LIMIT = 20;
@@ -488,8 +487,9 @@ export type RouteSearchOptions = {
 };
 
 /** 指定回数が1以上かつ公開上限以下の整数かを判定する。 */
-export const isValidMaximumOutsideTransferCount = (value: number): boolean =>
-    maximumOutsideTransferCountSchema.safeParse(value).success;
+export function isValidMaximumOutsideTransferCount(value: number): boolean {
+    return maximumOutsideTransferCountSchema.safeParse(value).success;
+}
 
 /**
  * 指定した発着駅と回数上限で探索し、見つかった経路のうち改札外乗換回数が最多のものを最大20件返す。
@@ -499,12 +499,12 @@ export const isValidMaximumOutsideTransferCount = (value: number): boolean =>
  * 上記の入力検証後、発着駅が同じ場合は探索せず、経路なしの確定結果を返す。
  * 探索打ち切り時の候補・最大回数・順位の確定状況はRouteSearchResultを参照する。
  */
-export const searchRoutes = (
+export function searchRoutes(
     originStationId: StationId,
     destinationStationId: StationId,
     maximumOutsideTransferCount: number | null = null,
     options: RouteSearchOptions = {},
-): RouteSearchResult => {
+): RouteSearchResult {
     if (maximumOutsideTransferCount != null && !isValidMaximumOutsideTransferCount(maximumOutsideTransferCount)) {
         throw new Error(`最大改札外乗換回数は1〜${MAX_OUTSIDE_TRANSFER_COUNT}回で指定してください`);
     }
@@ -572,7 +572,7 @@ export const searchRoutes = (
     // これまでに発見した最大回数の候補。さらに多い回数が見つかったら置き換える。
     let bestRoutes: RouteResult[] = [];
     // 回数ごとに候補と探索位置を保存し、予算追加時に続行する。
-    const createTargetSearch = (targetOutsideCount: number) => {
+    function createTargetSearch(targetOutsideCount: number) {
         const results: RouteResult[] = [];
         let targetDeadline = 0;
         let remainingTargetVisitCount = 0;
@@ -580,7 +580,7 @@ export const searchRoutes = (
         let complete = false;
 
         /** 候補を順位順に挿入して上限超過分を除く。 */
-        const addResult = (result: RouteResult): void => {
+        function addResult(result: RouteResult): void {
             // 上限に達していて最下位を改善しない候補は、配列を変更せずに捨てる。
             if (results.length === SEARCH_RESULT_LIMIT && compareRoutes(result, results[results.length - 1]) >= 0) {
                 return;
@@ -599,7 +599,7 @@ export const searchRoutes = (
             if (results.length > SEARCH_RESULT_LIMIT) {
                 results.pop();
             }
-        };
+        }
 
         // ジェネレーターの中断により、組合せ・路線・再帰位置と経路スタックを保持する。
         function* explore(): Generator<'budget' | 'candidate', void> {
@@ -627,7 +627,7 @@ export const searchRoutes = (
                  * insideTransferCountとactualDistanceTenthsは現在までの改札内乗換数と実乗車距離。
                  * 再帰呼び出しの開始時に訪問数を消費し、順位・到達可能性・再訪・必須地点の使用条件で枝を除く。
                  */
-                const visit = function* (
+                function* visit(
                     stationId: StationId,
                     lineId: LineId,
                     visitedStationMask: bigint,
@@ -785,7 +785,7 @@ export const searchRoutes = (
                             segmentStack.pop();
                         }
                     }
-                };
+                }
 
                 for (const lineId of stationLineIds.get(originStationId) ?? []) {
                     yield* visit(originStationId, lineId, getStationBit(originStationId), 0, 0, 0);
@@ -814,7 +814,7 @@ export const searchRoutes = (
                 }
             },
         };
-    };
+    }
     const searches = Array.from({ length: maximumOutsideCount }, (_, index) => createTargetSearch(index + 1));
     // 指定上限を増やしても低い回数の初回予算を減らさない。
     // 全14回の初回探索に時間の半分・訪問数の1/4までを配り、残りを続行に残す。
@@ -860,4 +860,4 @@ export const searchRoutes = (
         truncated: truncatedUpperBound > 0 && truncatedUpperBound >= bestOutsideCount,
         outsideTransferUpperBound: Math.max(truncatedUpperBound, bestOutsideCount),
     };
-};
+}

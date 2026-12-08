@@ -36,11 +36,11 @@ export const seasonsList: Season[] = [
     },
 ];
 
-export const getDefaultSeason = (month: number): SeasonValue => {
+export function getDefaultSeason(month: number): SeasonValue {
     const currentSeason = seasonsList.find((season) => season.isCurrentSeason(month));
 
     return currentSeason?.value ?? seasonsList[0].value;
-};
+}
 
 interface BuildRecordedPathParams {
     year: string;
@@ -50,14 +50,14 @@ interface BuildRecordedPathParams {
     programName: string;
 }
 
-export const buildRecordedPath = ({
+export function buildRecordedPath({
     year,
     season,
     isUnclassifiable,
     isRepeat,
     programName,
-}: BuildRecordedPathParams): string => {
+}: BuildRecordedPathParams): string {
     const name = isUnclassifiable ? '10_other' : `${isRepeat ? 'repeat_' : ''}${programName}`;
 
     return [year, season, name].join('/');
-};
+}

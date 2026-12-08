@@ -115,9 +115,9 @@ const emptyQuery: TokyoMetroTransferSearchQuery = {
  * includeInsideTransfersはtrue/falseで指定し、未指定・複数指定では既定のONとして扱う。
  * OFFでは改札内乗換を探索対象から除外し、ONのURLではこのパラメータを省略する。
  */
-export const parseTokyoMetroTransferSearchParams = (
+export function parseTokyoMetroTransferSearchParams(
     params: TokyoMetroTransferSearchParams,
-): TokyoMetroTransferSearchQuery => {
+): TokyoMetroTransferSearchQuery {
     const parseResult = tokyoMetroTransferSearchParamsSchema.safeParse(params);
 
     if (!parseResult.success) {
@@ -131,4 +131,4 @@ export const parseTokyoMetroTransferSearchParams = (
         ...parseResult.data,
         error: null,
     };
-};
+}

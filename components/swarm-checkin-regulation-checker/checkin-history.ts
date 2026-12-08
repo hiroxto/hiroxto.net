@@ -9,14 +9,14 @@ export interface HistoryTarget {
     checkins: CheckinItem[];
 }
 
-export const filterCheckinsByPeriod = (checkins: CheckinItem[], periodFrom: Date, periodTo: Date) => {
+export function filterCheckinsByPeriod(checkins: CheckinItem[], periodFrom: Date, periodTo: Date) {
     return checkins.filter((checkin) => {
         const checkinDate = createdAt2Date(checkin.createdAt).getTime();
         return checkinDate >= periodFrom.getTime() && checkinDate <= periodTo.getTime();
     });
-};
+}
 
-export const createHistoryTargets = (checkins: CheckinItem[], now: Date): HistoryTarget[] => {
+export function createHistoryTargets(checkins: CheckinItem[], now: Date): HistoryTarget[] {
     return [0, 1, 2].map((daysAgo) => {
         const targetDate = subDays(now, daysAgo);
         const { start, end } = getJstDayRange(targetDate);
@@ -29,4 +29,4 @@ export const createHistoryTargets = (checkins: CheckinItem[], now: Date): Histor
             checkins: filterCheckinsByPeriod(checkins, start, end),
         };
     });
-};
+}

@@ -27,5 +27,6 @@ export const outsideTransferIdSchema = z.enum(allOutsideTransferIds, {
 });
 export const outsideTransferIdsSchema = z.array(outsideTransferIdSchema).min(1, emptyOutsideTransfersMessage);
 
-export const isOutsideTransferId = (value: unknown): value is StationId =>
-    outsideTransferIdSchema.safeParse(value).success;
+export function isOutsideTransferId(value: unknown): value is StationId {
+    return outsideTransferIdSchema.safeParse(value).success;
+}

@@ -42,22 +42,22 @@ export function SavedRoutesPage() {
         () => allRouteIds.length > 0 && allRouteIds.every((id) => selectedRouteIds.includes(id)),
         [selectedRouteIds, allRouteIds],
     );
-    const handleSelectAll = (checked: boolean) => {
+    function handleSelectAll(checked: boolean) {
         setSelectedRouteIds(checked ? allRouteIds : []);
-    };
-    const handleToggleSelection = (routeId: string, checked: boolean) => {
+    }
+    function handleToggleSelection(routeId: string, checked: boolean) {
         setSelectedRouteIds((currentIds) =>
             checked ? [...currentIds, routeId] : currentIds.filter((id) => id !== routeId),
         );
-    };
-    const handleViewRoute = (route: SavedRouteState) => {
+    }
+    function handleViewRoute(route: SavedRouteState) {
         setSelectedRoute(route.route);
         open();
-    };
-    const callState = (state: RouteState) => {
+    }
+    function callState(state: RouteState) {
         reconstruct(state);
         router.push('/tools/fare-ticket-route-planner');
-    };
+    }
     const {
         isOpened: isOpenedBulkDeleteModal,
         openModal: openBulkDeleteModal,

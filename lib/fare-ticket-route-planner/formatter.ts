@@ -1,6 +1,6 @@
 import type { Route } from '@/lib/fare-ticket-route-planner/types';
 
-export const format = (routes: Route[]): string => {
+export function format(routes: Route[]): string {
     if (routes.length === 0) {
         return '';
     }
@@ -15,4 +15,4 @@ export const format = (routes: Route[]): string => {
     const output = `${exceptLastRoutes.map((route) => `${route.line}\n     ${route.station}\n`).join('')}${lastRoute.line}`;
 
     return output.trim();
-};
+}

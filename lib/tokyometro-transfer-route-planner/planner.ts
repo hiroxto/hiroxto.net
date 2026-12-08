@@ -66,22 +66,24 @@ export type PlannerRideSegment = RouteLeg & { stationIds: StationId[] };
  * 降車駅より先の駅も選択不可の候補として表示できるよう、接続駅の列挙は降車駅を越えて続ける。
  * 呼出側が共有キャッシュを変更しないよう、配列と区間を複製する。
  */
-export const getRoutePlannerSegments = (
+export function getRoutePlannerSegments(
     fromStationId: StationId,
     lineId: LineId,
     destinationStationId: StationId,
-): PlannerRideSegment[] =>
-    getRideSegments(fromStationId, lineId, destinationStationId, false).map((segment) => ({
+): PlannerRideSegment[] {
+    return getRideSegments(fromStationId, lineId, destinationStationId, false).map((segment) => ({
         fromStationId: segment.fromStationId,
         toStationId: segment.toStationId,
         lineId: segment.lineId,
         distanceTenths: segment.distanceTenths,
         stationIds: segment.rideSteps.map((step) => step.toStationId),
     }));
+}
 
 /** 改札外を先にし、乗換前後の駅・路線・種別を方向付きで返す。 */
-export const getRoutePlannerTransfers = (stationId: StationId, lineId: LineId): RouteTransfer[] =>
-    getTransfers(stationId, lineId).map(({ kind: _kind, ...transfer }) => transfer);
+export function getRoutePlannerTransfers(stationId: StationId, lineId: LineId): RouteTransfer[] {
+    return getTransfers(stationId, lineId).map(({ kind: _kind, ...transfer }) => transfer);
+}
 
 export type PlannerRow = { lineId: LineId | null; stationId: StationId | null };
 export type PlannerState = { fromStationId: StationId | null; toStationId: StationId | null; rows: PlannerRow[] };
@@ -89,7 +91,7 @@ export type PlannerOption = { value: string; label: string; disabled: boolean; r
 type Prefix = { stationId: StationId; visited: Set<StationId>; legs: PlannerRideSegment[]; transfers: RouteTransfer[] };
 
 /** 画面の選択に加え、経路生成の境界でも発着駅を検証する。 */
-export const getPlannerStationError = (state: PlannerState): string | null => {
+export function getPlannerStationError(state: PlannerState): string | null {
     if (
         !stationIdSchema.safeParse(state.fromStationId).success ||
         !stationIdSchema.safeParse(state.toStationId).success
@@ -99,28 +101,36 @@ export const getPlannerStationError = (state: PlannerState): string | null => {
     return isSameStation(state.fromStationId, state.toStationId)
         ? '乗車駅と降車駅には異なる駅を指定してください'
         : null;
-};
+}
 
-const canRide = (segment: PlannerRideSegment, visited: Set<StationId>, destination: StationId): boolean =>
-    !segment.stationIds.some((id) => visited.has(id)) && !segment.stationIds.slice(0, -1).includes(destination);
-const canTransfer = (transfer: RouteTransfer, visited: Set<StationId>, destination: StationId): boolean =>
-    transfer.toStationId === transfer.fromStationId ||
-    (!visited.has(transfer.toStationId) && transfer.toStationId !== destination);
-const addTransfer = (prefix: Prefix, transfer: RouteTransfer): Prefix => ({
-    ...prefix,
-    stationId: transfer.toStationId,
-    visited: new Set([...prefix.visited, transfer.toStationId]),
-    transfers: [...prefix.transfers, transfer],
-});
-const addRide = (prefix: Prefix, segment: PlannerRideSegment): Prefix => ({
-    ...prefix,
-    stationId: segment.toStationId,
-    visited: new Set([...prefix.visited, ...segment.stationIds]),
-    legs: [...prefix.legs, segment],
-});
+function canRide(segment: PlannerRideSegment, visited: Set<StationId>, destination: StationId): boolean {
+    return !segment.stationIds.some((id) => visited.has(id)) && !segment.stationIds.slice(0, -1).includes(destination);
+}
+function canTransfer(transfer: RouteTransfer, visited: Set<StationId>, destination: StationId): boolean {
+    return (
+        transfer.toStationId === transfer.fromStationId ||
+        (!visited.has(transfer.toStationId) && transfer.toStationId !== destination)
+    );
+}
+function addTransfer(prefix: Prefix, transfer: RouteTransfer): Prefix {
+    return {
+        ...prefix,
+        stationId: transfer.toStationId,
+        visited: new Set([...prefix.visited, transfer.toStationId]),
+        transfers: [...prefix.transfers, transfer],
+    };
+}
+function addRide(prefix: Prefix, segment: PlannerRideSegment): Prefix {
+    return {
+        ...prefix,
+        stationId: segment.toStationId,
+        visited: new Set([...prefix.visited, ...segment.stationIds]),
+        legs: [...prefix.legs, segment],
+    };
+}
 
 /** indexより前の入力済み乗車区間を検証する。完成可能性はここでは判定しない。 */
-const readPrefix = (state: PlannerState, index: number): Prefix | null => {
+function readPrefix(state: PlannerState, index: number): Prefix | null {
     if (getPlannerStationError(state) || state.fromStationId == null || state.toStationId == null) return null;
     let prefix: Prefix = {
         stationId: state.fromStationId,
@@ -149,36 +159,36 @@ const readPrefix = (state: PlannerState, index: number): Prefix | null => {
         prefix = addRide(prefix, segment);
     }
     return prefix;
-};
+}
 
 /** 行の直前の乗換候補。路線の完成可能性を判定せず、利用可能な接続を列挙する。 */
-export const getPlannerIncomingTransfers = (state: PlannerState, index: number): RouteTransfer[] => {
+export function getPlannerIncomingTransfers(state: PlannerState, index: number): RouteTransfer[] {
     if (index <= 0) return [];
     const prefix = readPrefix(state, index);
     const lineId = state.rows[index - 1]?.lineId;
     if (!prefix || !lineId || prefix.stationId === state.toStationId) return [];
     return getRoutePlannerTransfers(prefix.stationId, lineId);
-};
-export const getPlannerLineOptions = (state: PlannerState, index: number): PlannerOption[] => {
+}
+export function getPlannerLineOptions(state: PlannerState, index: number): PlannerOption[] {
     if (getPlannerStationError(state)) return [];
     const lineIds =
         index === 0
             ? (stations.find((station) => station.id === state.fromStationId)?.lineIds ?? [])
             : [...new Set(getPlannerIncomingTransfers(state, index).map((transfer) => transfer.toLineId))];
     return lineIds.map((value) => ({ value, label: LINE_DEFINITIONS[value].name, disabled: false }));
-};
+}
 /** 駅と路線から乗換を自動決定する。両種別が使える場合は既存定義の改札外優先順を使う。 */
-export const getPlannerIncomingTransfer = (state: PlannerState, index: number): RouteTransfer | null => {
+export function getPlannerIncomingTransfer(state: PlannerState, index: number): RouteTransfer | null {
     const row = state.rows[index];
     return getPlannerIncomingTransfers(state, index).find((transfer) => transfer.toLineId === row?.lineId) ?? null;
-};
+}
 
 /**
  * 入力済みの駅を除き、乗車と乗換を交互にたどって降車駅に到達できるかを幅優先で調べる。
  * 未入力の区間同士では同じ駅を通ることを許すため、この判定は到達できない候補の除外にだけ使う。
  * 徒歩乗換だけで降車駅に着く経路や、徒歩乗換が連続する経路も除外し、後続の探索で不要な迂回を調べずに済むようにする。
  */
-const isConnected = (from: StationId, lineId: LineId, destination: StationId, visited: Set<StationId>): boolean => {
+function isConnected(from: StationId, lineId: LineId, destination: StationId, visited: Set<StationId>): boolean {
     const queue = [{ stationId: from, lineId }];
     const seen = new Set<string>([`${from}:${lineId}`]);
     for (let i = 0; i < queue.length; i++) {
@@ -199,15 +209,15 @@ const isConnected = (from: StationId, lineId: LineId, destination: StationId, vi
         }
     }
     return false;
-};
+}
 
 /**
  * 乗車区間の終点から、降車駅まで経路を完成できるか調べる。各乗換の後に必ず乗車し、訪問済みの駅を探索の枝ごとに保持する。
  * 幅優先の到達判定は候補の除外にだけ使う。制約を満たす経路が見つかれば、完成できると判定する。
  */
-const canFinish = (stationId: StationId, lineId: LineId, visited: Set<StationId>, destination: StationId): boolean => {
+function canFinish(stationId: StationId, lineId: LineId, visited: Set<StationId>, destination: StationId): boolean {
     const failed = new Set<string>();
-    const visit = (current: StationId, line: LineId, used: Set<StationId>): boolean => {
+    function visit(current: StationId, line: LineId, used: Set<StationId>): boolean {
         if (current === destination) return true;
         if (!isConnected(current, line, destination, used)) return false;
         const key = `${current}:${line}:${[...used].sort().join(',')}`;
@@ -226,11 +236,11 @@ const canFinish = (stationId: StationId, lineId: LineId, visited: Set<StationId>
         }
         failed.add(key);
         return false;
-    };
+    }
     return visit(stationId, lineId, visited);
-};
+}
 
-export const getPlannerStationOptions = (state: PlannerState, index: number): PlannerOption[] => {
+export function getPlannerStationOptions(state: PlannerState, index: number): PlannerOption[] {
     let prefix = readPrefix(state, index);
     const row = state.rows[index];
     const destination = state.toStationId;
@@ -272,26 +282,24 @@ export const getPlannerStationOptions = (state: PlannerState, index: number): Pl
             };
         })
         .sort((a, b) => stationOrder.indexOf(a.value as StationId) - stationOrder.indexOf(b.value as StationId));
-};
+}
 
-export const buildPlannerResult = (state: PlannerState): RouteResult | null => {
+export function buildPlannerResult(state: PlannerState): RouteResult | null {
     const from = state.fromStationId;
     const to = state.toStationId;
     if (!from || !to || state.rows.length === 0) return null;
     const prefix = readPrefix(state, state.rows.length);
     if (!prefix || prefix.stationId !== to) return null;
     return calculatePrefixResult(state, prefix);
-};
+}
 
 /** 完成判定とは独立して、入力済みの乗車区間だけを計算する。 */
-export const buildPlannerPreview = (
-    state: PlannerState,
-): {
+export function buildPlannerPreview(state: PlannerState): {
     result: RouteResult;
     fromStationId: StationId;
     toStationId: StationId;
     complete: boolean;
-} | null => {
+} | null {
     const incompleteIndex = state.rows.findIndex((row) => row.lineId == null || row.stationId == null);
     const count = incompleteIndex < 0 ? state.rows.length : incompleteIndex;
     if (count === 0 || !state.fromStationId) return null;
@@ -303,9 +311,9 @@ export const buildPlannerPreview = (
         toStationId: prefix.stationId,
         complete: count === state.rows.length && prefix.stationId === state.toStationId,
     };
-};
+}
 
-const calculatePrefixResult = (state: PlannerState, prefix: Prefix): RouteResult => {
+function calculatePrefixResult(state: PlannerState, prefix: Prefix): RouteResult {
     const from = prefix.legs[0].fromStationId;
     const to = prefix.stationId;
     const outside = prefix.transfers.filter((transfer) => transfer.type === 'outside');
@@ -318,4 +326,4 @@ const calculatePrefixResult = (state: PlannerState, prefix: Prefix): RouteResult
         actualDistanceTenths: prefix.legs.reduce((distance, leg) => distance + leg.distanceTenths, 0),
         ...calculateRouteFare(from, to, prefix.transfers),
     };
-};
+}

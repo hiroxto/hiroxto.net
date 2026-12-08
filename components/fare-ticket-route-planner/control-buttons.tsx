@@ -211,12 +211,16 @@ export function ControlButtons() {
         addRoute,
     });
 
-    const handleClearSetting = () => {
+    function handleClearSetting() {
         clearSettingModal.openModal(clearSetting);
-    };
+    }
 
-    const handleClearAllRoutes = () => clearAllRoutesModal.openModal(deleteAllRoutes);
-    const handleClearNotes = () => clearNotesModal.openModal(resetNotes);
+    function handleClearAllRoutes() {
+        return clearAllRoutesModal.openModal(deleteAllRoutes);
+    }
+    function handleClearNotes() {
+        return clearNotesModal.openModal(resetNotes);
+    }
 
     const secondaryButtons = createSecondaryButtonDefinitions({
         deleteEmptyRoutes,
@@ -230,7 +234,7 @@ export function ControlButtons() {
         openSaveModal: saveModalHandlers.open,
     });
 
-    const handleCalendarChange = (newValue: string | Date | null) => {
+    function handleCalendarChange(newValue: string | Date | null) {
         const newValueDate = newValue == null ? null : new Date(newValue);
         if (calendarValue != null && newValueDate != null && isSameCalendarDate(calendarValue, newValueDate)) {
             setCalendarDate(String(newValueDate.getMonth() + 1), String(newValueDate.getDate()));
@@ -238,16 +242,16 @@ export function ControlButtons() {
         }
 
         setCalendarValue(newValueDate);
-    };
+    }
 
-    const handleCreateRoute = () => {
+    function handleCreateRoute() {
         const routeState = useRouteStateStore.getState();
         saveRoute(createSaveRoutePayload(routeState));
         setSaveToId(null);
         saveModalHandlers.close();
-    };
+    }
 
-    const handleUpdateRoute = () => {
+    function handleUpdateRoute() {
         if (saveToId == null) {
             return;
         }
@@ -255,7 +259,7 @@ export function ControlButtons() {
         const routeState = useRouteStateStore.getState();
         updateRoute(saveToId, createUpdateRoutePayload(routeState));
         saveModalHandlers.close();
-    };
+    }
 
     return (
         <>
