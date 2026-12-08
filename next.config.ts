@@ -3,6 +3,8 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // next dev が AGENTS.md に Next.js 向けの指示を追記しないようにする。
+  agentRules: false,
   // Cloudflare が直接配信する静的ファイルには public/_headers で同じヘッダーを設定する。
   headers() {
     return [
