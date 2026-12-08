@@ -1,18 +1,18 @@
 import type { Route } from '@/lib/fare-ticket-route-planner/types';
 
 export function format(routes: Route[]): string {
-    if (routes.length === 0) {
-        return '';
-    }
+  if (routes.length === 0) {
+    return '';
+  }
 
-    const exceptLastRoutes = routes.slice(0, routes.length - 1);
-    const lastRoute = routes.at(-1);
+  const exceptLastRoutes = routes.slice(0, routes.length - 1);
+  const lastRoute = routes.at(-1);
 
-    if (lastRoute == null) {
-        return '';
-    }
+  if (lastRoute == null) {
+    return '';
+  }
 
-    const output = `${exceptLastRoutes.map((route) => `${route.line}\n     ${route.station}\n`).join('')}${lastRoute.line}`;
+  const output = `${exceptLastRoutes.map((route) => `${route.line}\n     ${route.station}\n`).join('')}${lastRoute.line}`;
 
-    return output.trim();
+  return output.trim();
 }

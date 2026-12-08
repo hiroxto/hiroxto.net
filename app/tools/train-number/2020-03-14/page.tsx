@@ -7,18 +7,18 @@ const title = '2020年3月14日 改正';
 const description = `列車番号メモ ${title}`;
 
 export const metadata: Metadata = {
+  title,
+  description,
+  openGraph: {
     title,
     description,
-    openGraph: {
-        title,
-        description,
-        url: new URL('/tools/train-number/2020-03-14', siteOrigin),
-        type: 'website',
-    },
+    url: new URL('/tools/train-number/2020-03-14', siteOrigin),
+    type: 'website',
+  },
 };
 
 export default function TrainNumber20200314Page() {
-    const markdownSource = loadTrainNumberContent('2020-03-14.md');
+  const markdownSource = loadTrainNumberContent('2020-03-14.md');
 
-    return <TrainNumberPage title={title} markdownSource={markdownSource} />;
+  return <TrainNumberPage title={title} markdownSource={markdownSource} />;
 }

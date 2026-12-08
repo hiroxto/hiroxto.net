@@ -11,34 +11,34 @@ const generatedDirPath = path.resolve(__dirname, '../lib/train-number/gen');
 const fileNames = ['2018-03-17', '2019-03-16', '2020-03-14', '2021-03-13'] as const;
 
 function normalizeLineEndings(value: string): string {
-    return value.replaceAll('\r\n', '\n');
+  return value.replaceAll('\r\n', '\n');
 }
 
 function createGeneratedSource(markdownContent: string, sourceFileName: string): string {
-    const normalizedContent = normalizeLineEndings(markdownContent);
-    const hasTrailingNewline = normalizedContent.endsWith('\n');
-    const lines = (hasTrailingNewline ? normalizedContent.slice(0, -1) : normalizedContent).split('\n');
-    const formattedLines = lines.map((line) => `    ${JSON.stringify(line)},`).join('\n');
-    const suffixLine = hasTrailingNewline ? "].join('\\n')}\\n`;" : "].join('\\n')}`;";
+  const normalizedContent = normalizeLineEndings(markdownContent);
+  const hasTrailingNewline = normalizedContent.endsWith('\n');
+  const lines = (hasTrailingNewline ? normalizedContent.slice(0, -1) : normalizedContent).split('\n');
+  const formattedLines = lines.map((line) => `    ${JSON.stringify(line)},`).join('\n');
+  const suffixLine = hasTrailingNewline ? "].join('\\n')}\\n`;" : "].join('\\n')}`;";
 
-    return [
-        `// This file is generated from ${sourceFileName}. Do not edit directly.`,
-        'export const content = `${[',
-        formattedLines,
-        suffixLine,
-        '',
-    ].join('\n');
+  return [
+    `// This file is generated from ${sourceFileName}. Do not edit directly.`,
+    'export const content = `${[',
+    formattedLines,
+    suffixLine,
+    '',
+  ].join('\n');
 }
 
 async function main(): Promise<void> {
-    for (const fileName of fileNames) {
-        const markdownFilePath = path.join(contentDirPath, `${fileName}.md`);
-        const generatedFilePath = path.join(generatedDirPath, `${fileName}.ts`);
-        const markdownContent = await readFile(markdownFilePath, 'utf8');
-        const generatedSource = createGeneratedSource(markdownContent, `${fileName}.md`);
+  for (const fileName of fileNames) {
+    const markdownFilePath = path.join(contentDirPath, `${fileName}.md`);
+    const generatedFilePath = path.join(generatedDirPath, `${fileName}.ts`);
+    const markdownContent = await readFile(markdownFilePath, 'utf8');
+    const generatedSource = createGeneratedSource(markdownContent, `${fileName}.md`);
 
-        await writeFile(generatedFilePath, generatedSource, 'utf8');
-    }
+    await writeFile(generatedFilePath, generatedSource, 'utf8');
+  }
 }
 
 await main();

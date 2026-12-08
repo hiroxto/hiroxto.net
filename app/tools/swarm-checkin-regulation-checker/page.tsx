@@ -7,20 +7,20 @@ const title = 'Swarm コイン規制チェッカー';
 const description = 'Swarmでチェックインした際に貰えるコインが規制されているかを確認するツール。';
 
 export const metadata: Metadata = {
+  title,
+  description,
+  openGraph: {
     title,
     description,
-    openGraph: {
-        title,
-        description,
-        url: new URL('/tools/swarm-checkin-regulation-checker', siteOrigin),
-        type: 'website',
-    },
+    url: new URL('/tools/swarm-checkin-regulation-checker', siteOrigin),
+    type: 'website',
+  },
 };
 
 export default function SwarmCheckinRegulationCheckerToolPage() {
-    return (
-        <Suspense fallback={null}>
-            <SwarmCheckinRegulationCheckerPage />
-        </Suspense>
-    );
+  return (
+    <Suspense fallback={null}>
+      <SwarmCheckinRegulationCheckerPage />
+    </Suspense>
+  );
 }

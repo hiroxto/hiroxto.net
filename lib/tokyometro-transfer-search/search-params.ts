@@ -4,101 +4,98 @@ import { isSameStation, stationIdSchema } from '@/lib/tokyometro-core/stations';
 import { allOutsideTransferIds, outsideTransferIdsSchema } from './outside-transfers';
 import { SEARCH_DURATION_LIMIT_MS } from './search';
 import {
-    maximumOutsideTransferCountSchema,
-    outsideTransferConditionsSchema,
-    searchFormDurationSchema,
+  maximumOutsideTransferCountSchema,
+  outsideTransferConditionsSchema,
+  searchFormDurationSchema,
 } from './validation';
 
 export type TokyoMetroTransferSearchParams = Record<string, string | string[] | undefined>;
 
 export interface TokyoMetroTransferSearchQuery {
-    fromStationId: StationId | null;
-    toStationId: StationId | null;
-    maximumOutsideTransferCount: number | null;
-    includeInsideTransfers: boolean;
-    outsideTransferIds: StationId[];
-    requiredOutsideTransferIds: StationId[];
-    durationLimitMs: number;
-    error: string | null;
+  fromStationId: StationId | null;
+  toStationId: StationId | null;
+  maximumOutsideTransferCount: number | null;
+  includeInsideTransfers: boolean;
+  outsideTransferIds: StationId[];
+  requiredOutsideTransferIds: StationId[];
+  durationLimitMs: number;
+  error: string | null;
 }
 
 const sameStationMessage = '乗車駅と降車駅には異なる駅を指定してください';
 const searchParamSchema = z.union([z.string(), z.array(z.string())]).optional();
 
 const tokyoMetroTransferSearchParamsSchema = z
-    .object({
-        durationLimitMs: z.string({ error: '探索時間は正の整数で指定してください' }).optional(),
-        from: searchParamSchema,
-        to: searchParamSchema,
-        maxOutsideTransfers: searchParamSchema,
-        includeInsideTransfers: searchParamSchema,
-        requiredOutsideTransfers: z.string({ error: '必須の改札外乗換駅の指定は1つの文字列にしてください' }).optional(),
-        outsideTransfers: z.string({ error: '改札外乗換駅の指定は1つの文字列にしてください' }).optional(),
-    })
-    .transform(
-        ({
-            from,
-            to,
-            maxOutsideTransfers,
-            includeInsideTransfers,
-            outsideTransfers,
-            requiredOutsideTransfers,
-            durationLimitMs,
-        }) => {
-            const fromValue = typeof from === 'string' ? from : null;
-            const toValue = typeof to === 'string' ? to : null;
-            const maximumOutsideTransferCountValue =
-                typeof maxOutsideTransfers === 'string' ? maxOutsideTransfers : null;
-            const hasCompleteStationPair = fromValue != null && toValue != null;
-            let outsideTransferIds: string[] = allOutsideTransferIds;
+  .object({
+    durationLimitMs: z.string({ error: '探索時間は正の整数で指定してください' }).optional(),
+    from: searchParamSchema,
+    to: searchParamSchema,
+    maxOutsideTransfers: searchParamSchema,
+    includeInsideTransfers: searchParamSchema,
+    requiredOutsideTransfers: z.string({ error: '必須の改札外乗換駅の指定は1つの文字列にしてください' }).optional(),
+    outsideTransfers: z.string({ error: '改札外乗換駅の指定は1つの文字列にしてください' }).optional(),
+  })
+  .transform(
+    ({
+      from,
+      to,
+      maxOutsideTransfers,
+      includeInsideTransfers,
+      outsideTransfers,
+      requiredOutsideTransfers,
+      durationLimitMs,
+    }) => {
+      const fromValue = typeof from === 'string' ? from : null;
+      const toValue = typeof to === 'string' ? to : null;
+      const maximumOutsideTransferCountValue = typeof maxOutsideTransfers === 'string' ? maxOutsideTransfers : null;
+      const hasCompleteStationPair = fromValue != null && toValue != null;
+      let outsideTransferIds: string[] = allOutsideTransferIds;
 
-            if (outsideTransfers !== undefined) {
-                outsideTransferIds = outsideTransfers === '' ? [] : [...new Set(outsideTransfers.split(','))];
-            }
+      if (outsideTransfers !== undefined) {
+        outsideTransferIds = outsideTransfers === '' ? [] : [...new Set(outsideTransfers.split(','))];
+      }
 
-            return {
-                durationLimitMs: durationLimitMs === undefined ? SEARCH_DURATION_LIMIT_MS : Number(durationLimitMs),
-                outsideTransferIds,
-                requiredOutsideTransferIds: requiredOutsideTransfers
-                    ? [...new Set(requiredOutsideTransfers.split(','))]
-                    : [],
-                includeInsideTransfers: typeof includeInsideTransfers === 'string' ? includeInsideTransfers : 'true',
-                maximumOutsideTransferCount:
-                    maximumOutsideTransferCountValue == null ? null : Number(maximumOutsideTransferCountValue),
-                fromStationId: hasCompleteStationPair ? fromValue : null,
-                toStationId: hasCompleteStationPair ? toValue : null,
-            };
-        },
-    )
-    .pipe(
-        z
-            .object({
-                durationLimitMs: searchFormDurationSchema,
-                outsideTransferIds: outsideTransferIdsSchema,
-                requiredOutsideTransferIds: outsideTransferConditionsSchema.shape.requiredOutsideTransferIds.unwrap(),
-                maximumOutsideTransferCount: maximumOutsideTransferCountSchema.nullable(),
-                includeInsideTransfers: z
-                    .enum(['true', 'false'], { error: '改札内乗換の指定はtrueまたはfalseにしてください' })
-                    .transform((value) => value === 'true'),
-                fromStationId: stationIdSchema.nullable(),
-                toStationId: stationIdSchema.nullable(),
-            })
-            .refine(
-                ({ fromStationId, toStationId }) => fromStationId == null || !isSameStation(fromStationId, toStationId),
-                sameStationMessage,
-            )
-            .and(outsideTransferConditionsSchema),
-    );
+      return {
+        durationLimitMs: durationLimitMs === undefined ? SEARCH_DURATION_LIMIT_MS : Number(durationLimitMs),
+        outsideTransferIds,
+        requiredOutsideTransferIds: requiredOutsideTransfers ? [...new Set(requiredOutsideTransfers.split(','))] : [],
+        includeInsideTransfers: typeof includeInsideTransfers === 'string' ? includeInsideTransfers : 'true',
+        maximumOutsideTransferCount:
+          maximumOutsideTransferCountValue == null ? null : Number(maximumOutsideTransferCountValue),
+        fromStationId: hasCompleteStationPair ? fromValue : null,
+        toStationId: hasCompleteStationPair ? toValue : null,
+      };
+    },
+  )
+  .pipe(
+    z
+      .object({
+        durationLimitMs: searchFormDurationSchema,
+        outsideTransferIds: outsideTransferIdsSchema,
+        requiredOutsideTransferIds: outsideTransferConditionsSchema.shape.requiredOutsideTransferIds.unwrap(),
+        maximumOutsideTransferCount: maximumOutsideTransferCountSchema.nullable(),
+        includeInsideTransfers: z
+          .enum(['true', 'false'], { error: '改札内乗換の指定はtrueまたはfalseにしてください' })
+          .transform((value) => value === 'true'),
+        fromStationId: stationIdSchema.nullable(),
+        toStationId: stationIdSchema.nullable(),
+      })
+      .refine(
+        ({ fromStationId, toStationId }) => fromStationId == null || !isSameStation(fromStationId, toStationId),
+        sameStationMessage,
+      )
+      .and(outsideTransferConditionsSchema),
+  );
 
 const emptyQuery: TokyoMetroTransferSearchQuery = {
-    fromStationId: null,
-    toStationId: null,
-    maximumOutsideTransferCount: null,
-    includeInsideTransfers: true,
-    outsideTransferIds: allOutsideTransferIds,
-    requiredOutsideTransferIds: [],
-    durationLimitMs: SEARCH_DURATION_LIMIT_MS,
-    error: null,
+  fromStationId: null,
+  toStationId: null,
+  maximumOutsideTransferCount: null,
+  includeInsideTransfers: true,
+  outsideTransferIds: allOutsideTransferIds,
+  requiredOutsideTransferIds: [],
+  durationLimitMs: SEARCH_DURATION_LIMIT_MS,
+  error: null,
 };
 
 /**
@@ -116,19 +113,19 @@ const emptyQuery: TokyoMetroTransferSearchQuery = {
  * OFFでは改札内乗換を探索対象から除外し、ONのURLではこのパラメータを省略する。
  */
 export function parseTokyoMetroTransferSearchParams(
-    params: TokyoMetroTransferSearchParams,
+  params: TokyoMetroTransferSearchParams,
 ): TokyoMetroTransferSearchQuery {
-    const parseResult = tokyoMetroTransferSearchParamsSchema.safeParse(params);
+  const parseResult = tokyoMetroTransferSearchParamsSchema.safeParse(params);
 
-    if (!parseResult.success) {
-        return {
-            ...emptyQuery,
-            error: parseResult.error.issues[0]?.message ?? '検索条件の入力に失敗しました',
-        };
-    }
-
+  if (!parseResult.success) {
     return {
-        ...parseResult.data,
-        error: null,
+      ...emptyQuery,
+      error: parseResult.error.issues[0]?.message ?? '検索条件の入力に失敗しました',
     };
+  }
+
+  return {
+    ...parseResult.data,
+    error: null,
+  };
 }

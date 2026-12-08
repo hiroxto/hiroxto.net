@@ -6,16 +6,16 @@ const title = 'DTMF';
 const description = 'WebAudio APIでDTMFの合成信号音を再生';
 
 export const metadata: Metadata = {
+  title,
+  description,
+  openGraph: {
     title,
     description,
-    openGraph: {
-        title,
-        description,
-        url: new URL('/tools/dtmf', siteOrigin),
-        type: 'website',
-    },
+    url: new URL('/tools/dtmf', siteOrigin),
+    type: 'website',
+  },
 };
 
 export default function DtmfToolPage() {
-    return <DtmfPage />;
+  return <DtmfPage />;
 }

@@ -6,16 +6,16 @@ const title = '録画サーバー用の保存先パスを生成';
 const description = '録画サーバー用の保存先パスを生成する';
 
 export const metadata: Metadata = {
+  title,
+  description,
+  openGraph: {
     title,
     description,
-    openGraph: {
-        title,
-        description,
-        url: new URL('/tools/epgs-recorded-name', siteOrigin),
-        type: 'website',
-    },
+    url: new URL('/tools/epgs-recorded-name', siteOrigin),
+    type: 'website',
+  },
 };
 
 export default function EpgsRecordedNameToolPage() {
-    return <EpgsRecordedNamePage />;
+  return <EpgsRecordedNamePage />;
 }

@@ -6,16 +6,16 @@ const title = 'QRコード生成';
 const description = 'ブラウザでQRコードを生成。';
 
 export const metadata: Metadata = {
+  title,
+  description,
+  openGraph: {
     title,
     description,
-    openGraph: {
-        title,
-        description,
-        url: new URL('/tools/qr-code-gen', siteOrigin),
-        type: 'website',
-    },
+    url: new URL('/tools/qr-code-gen', siteOrigin),
+    type: 'website',
+  },
 };
 
 export default function QrCodeGenToolPage() {
-    return <QrCodeGenPage />;
+  return <QrCodeGenPage />;
 }
