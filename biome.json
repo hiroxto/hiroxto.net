@@ -103,7 +103,8 @@
       },
       "style": {
         "useSingleVarDeclarator": "error",
-        "noNestedTernary": "error"
+        "noNestedTernary": "error",
+        "noDefaultExport": "error"
       },
       "nursery": {
         "useConsistentFunctionStyle": {
@@ -221,6 +222,18 @@
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["app/**", "*.config.ts", "*.config.mjs"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDefaultExport": "off"
+          }
+        }
+      }
+    }
+  ],
   "markdown": {
     "formatter": {
       "enabled": false
