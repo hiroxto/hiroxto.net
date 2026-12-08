@@ -49,7 +49,6 @@
 
 - named export を優先する。Next.js のページやレイアウトなど、フレームワークが求める箇所では default export を使う。
 - ファイル名は `site-page-frame.tsx` のような kebab-case、コンポーネント名は PascalCase、変数・関数名は camelCase とする。
-- import にはルートを指すエイリアス `@/` を使う。
 
 ## 仕様コメントと実装を一致させる
 
