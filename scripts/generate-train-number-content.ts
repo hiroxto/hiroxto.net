@@ -18,7 +18,7 @@ function createGeneratedSource(markdownContent: string, sourceFileName: string):
   const normalizedContent = normalizeLineEndings(markdownContent);
   const hasTrailingNewline = normalizedContent.endsWith('\n');
   const lines = (hasTrailingNewline ? normalizedContent.slice(0, -1) : normalizedContent).split('\n');
-  const formattedLines = lines.map((line) => `    ${JSON.stringify(line)},`).join('\n');
+  const formattedLines = lines.map((line) => `  ${JSON.stringify(line)},`).join('\n');
   const suffixLine = hasTrailingNewline ? "].join('\\n')}\\n`;" : "].join('\\n')}`;";
 
   return [
