@@ -103,7 +103,18 @@
       },
       "style": {
         "useSingleVarDeclarator": "error",
-        "noNestedTernary": "error"
+        "noNestedTernary": "error",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "patterns": [
+              {
+                "group": ["../**"],
+                "message": "親ディレクトリのモジュールは @/ から始まるパスで import してください"
+              }
+            ]
+          }
+        }
       },
       "nursery": {
         "useConsistentFunctionStyle": {
