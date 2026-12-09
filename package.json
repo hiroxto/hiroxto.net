@@ -14,6 +14,7 @@
     "lint:fix": "biome check --write .",
     "format": "biome format .",
     "format:fix": "biome format --write .",
+    "verify": "npm run lint:fix && npm run format:fix && npm run check && npm run test",
     "generate:train-number-content": "node ./scripts/generate-train-number-content.ts",
     "check:train-number-content": "node ./scripts/generate-train-number-content.ts --check",
     "deploy": "opennextjs-cloudflare deploy",
