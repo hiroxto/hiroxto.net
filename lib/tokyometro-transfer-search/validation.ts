@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { StationId } from '@/lib/tokyometro-core/data';
 import { isSameStation, stationIdSchema } from '@/lib/tokyometro-core/stations';
 import { outsideTransferIdSchema, outsideTransferIdsSchema } from '@/lib/tokyometro-transfer-search/outside-transfers';
 
@@ -37,9 +38,30 @@ export const outsideTransferConditionsSchema = z
     }
   });
 
+const invalidSearchBudgetMessage = '探索予算は0以上の有限値で指定してください（訪問数は整数）';
 export const searchBudgetSchema = z.object({
-  visitLimit: z.number().int().nonnegative(),
-  durationLimitMs: z.number().nonnegative(),
+  visitLimit: z
+    .number({ error: invalidSearchBudgetMessage })
+    .int(invalidSearchBudgetMessage)
+    .nonnegative(invalidSearchBudgetMessage),
+  durationLimitMs: z.number({ error: invalidSearchBudgetMessage }).nonnegative(invalidSearchBudgetMessage),
+});
+
+/**
+ * searchRoutesのoptions。RouteSearchOptionsはこのスキーマから導出するため、項目を追加するときは値の検証もここで定義する。
+ * 改札外乗換地点の利用許可と必須指定は、最大回数との整合を含めてoutsideTransferConditionsSchemaで検証する。
+ */
+export const routeSearchOptionsSchema = z.object({
+  /** 改札外乗換を許可する地点のID。省略時は全地点を許可し、空配列や不正なIDはエラーにする。許可した地点の一部だけを使う経路も返す。 */
+  outsideTransferIds: z.custom<readonly StationId[]>().optional(),
+  /** 経路内で必ず改札外乗換する地点。既定は空配列。許可していない地点や回数上限を超える指定はエラーにする。 */
+  requiredOutsideTransferIds: z.custom<readonly StationId[]>().optional(),
+  /** 改札内乗換を候補に含めるか。既定はtrue。運賃計算には影響しない。 */
+  includeInsideTransfers: z.boolean().optional(),
+  /** 検索全体で許可する訪問数。 */
+  visitLimit: searchBudgetSchema.shape.visitLimit.optional(),
+  /** 前処理を含む検索時間の目安。再帰呼び出しの開始時に定期的に確認する。 */
+  durationLimitMs: searchBudgetSchema.shape.durationLimitMs.optional(),
 });
 
 const invalidDurationMessage = '探索時間は正の整数で指定してください';
