@@ -104,6 +104,7 @@
       "style": {
         "useSingleVarDeclarator": "error",
         "noNestedTernary": "error",
+        "noDefaultExport": "error",
         "useFilenamingConvention": {
           "level": "error",
           "options": {
@@ -242,6 +243,18 @@
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["app/**", "*.config.ts", "*.config.mjs"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDefaultExport": "off"
+          }
+        }
+      }
+    }
+  ],
   "markdown": {
     "formatter": {
       "enabled": false
