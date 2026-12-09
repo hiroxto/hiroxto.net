@@ -6,26 +6,26 @@ import type { ReactNode } from 'react';
 import { siteOrigin } from '@/lib/metadata/site-origin';
 
 interface RootLayoutProps {
-    children: ReactNode;
+  children: ReactNode;
 }
 
 export const metadata: Metadata = {
-    metadataBase: siteOrigin,
-    title: {
-        template: '%s | hiroxto.net',
-        default: 'hiroxto.net',
-    },
+  metadataBase: siteOrigin,
+  title: {
+    template: '%s | hiroxto.net',
+    default: 'hiroxto.net',
+  },
 };
 
 export default function RootLayout({ children }: RootLayoutProps) {
-    return (
-        <html lang="ja-JP">
-            <head>
-                <link rel="author" type="text/plain" href="/humans.txt" />
-            </head>
-            <body>
-                <MantineProvider>{children}</MantineProvider>
-            </body>
-        </html>
-    );
+  return (
+    <html lang="ja-JP">
+      <head>
+        <link rel="author" type="text/plain" href="/humans.txt" />
+      </head>
+      <body>
+        <MantineProvider>{children}</MantineProvider>
+      </body>
+    </html>
+  );
 }

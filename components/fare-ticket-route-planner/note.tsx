@@ -7,24 +7,24 @@ import { SectionTitle } from '@/components/fare-ticket-route-planner/section-tit
 import { useRouteStateStore } from '@/components/fare-ticket-route-planner/stores/route-state-store';
 
 export function Note() {
-    const { notes, setNotes } = useRouteStateStore(
-        useShallow((state) => ({
-            notes: state.notes,
-            setNotes: state.setNotes,
-        })),
-    );
+  const { notes, setNotes } = useRouteStateStore(
+    useShallow((state) => ({
+      notes: state.notes,
+      setNotes: state.setNotes,
+    })),
+  );
 
-    return (
-        <>
-            <SectionTitle>備考</SectionTitle>
-            <Textarea
-                radius="sm"
-                placeholder="備考"
-                value={notes}
-                onBlur={() => useRouteStateStore.getState().finishEditing()}
-                onChange={(event) => setNotes(event.target.value)}
-                className={styles.note}
-            />
-        </>
-    );
+  return (
+    <>
+      <SectionTitle>備考</SectionTitle>
+      <Textarea
+        radius="sm"
+        placeholder="備考"
+        value={notes}
+        onBlur={() => useRouteStateStore.getState().finishEditing()}
+        onChange={(event) => setNotes(event.target.value)}
+        className={styles.note}
+      />
+    </>
+  );
 }

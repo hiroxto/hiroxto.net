@@ -2,36 +2,36 @@ import { trainNumberValueSchema } from '@/lib/train-number-calc/train-number-for
 import type { TrainNumberType } from './train-number-type';
 
 export function calcTrainNumberType(trainNumber: string): TrainNumberType | null {
-    const result = trainNumberValueSchema.safeParse(trainNumber);
-    if (!result.success) {
-        return null;
-    }
+  const result = trainNumberValueSchema.safeParse(trainNumber);
+  if (!result.success) {
+    return null;
+  }
 
-    const splitNumber = convertToSplitNumber(result.data);
+  const splitNumber = convertToSplitNumber(result.data);
 
-    return isPassengerNumber(splitNumber) ? getPassengerType(splitNumber) : getFreightType(splitNumber);
+  return isPassengerNumber(splitNumber) ? getPassengerType(splitNumber) : getFreightType(splitNumber);
 }
 
 function getPassengerType(splitNumber: number[]): TrainNumberType | null {
-    if (!isPassengerNumber(splitNumber)) {
-        return null;
-    }
-
-    const isSpecial = isPassengerSpecialNumber(splitNumber);
-
-    if (splitNumber[1] === 0) {
-        return isSpecial ? '臨特急客' : '特急客';
-    }
-
-    if ((splitNumber[0] !== 0 || splitNumber[1] !== 0) && splitNumber[2] <= 1) {
-        return isSpecial ? '臨急客' : '急客';
-    }
-
-    if (splitNumber[1] !== 0 && splitNumber[2] >= 2) {
-        return isSpecial ? '臨客' : '客';
-    }
-
+  if (!isPassengerNumber(splitNumber)) {
     return null;
+  }
+
+  const isSpecial = isPassengerSpecialNumber(splitNumber);
+
+  if (splitNumber[1] === 0) {
+    return isSpecial ? '臨特急客' : '特急客';
+  }
+
+  if ((splitNumber[0] !== 0 || splitNumber[1] !== 0) && splitNumber[2] <= 1) {
+    return isSpecial ? '臨急客' : '急客';
+  }
+
+  if (splitNumber[1] !== 0 && splitNumber[2] >= 2) {
+    return isSpecial ? '臨客' : '客';
+  }
+
+  return null;
 }
 
 /**
@@ -41,59 +41,59 @@ function getPassengerType(splitNumber: number[]): TrainNumberType | null {
  * 季節列車は通常種別、臨時列車は「臨」を付けた種別を返す。
  */
 function getFreightType(splitNumber: number[]): TrainNumberType | null {
-    if (!isFreightNumber(splitNumber)) {
-        return null;
-    }
-
-    const isSpecial = isFreightSpecialNumber(splitNumber);
-
-    if (splitNumber[1] === 0) {
-        if (splitNumber[2] <= 6) {
-            return isSpecial ? '臨高速貨A' : '高速貨A';
-        }
-
-        return isSpecial ? '臨高速貨B' : '高速貨B';
-    }
-
-    if ((splitNumber[0] <= 1 || splitNumber[0] >= 6) && splitNumber[2] === 5) {
-        return isSpecial ? '臨高速貨C' : '高速貨C';
-    }
-
-    if (splitNumber[0] === 2) {
-        return null;
-    }
-
-    if (splitNumber[2] >= 6 && splitNumber[2] <= 8) {
-        return isSpecial ? '臨専貨A' : '専貨A';
-    }
-
-    if (splitNumber[2] === 9) {
-        return isSpecial ? '臨専貨B' : '専貨B';
-    }
-
+  if (!isFreightNumber(splitNumber)) {
     return null;
+  }
+
+  const isSpecial = isFreightSpecialNumber(splitNumber);
+
+  if (splitNumber[1] === 0) {
+    if (splitNumber[2] <= 6) {
+      return isSpecial ? '臨高速貨A' : '高速貨A';
+    }
+
+    return isSpecial ? '臨高速貨B' : '高速貨B';
+  }
+
+  if ((splitNumber[0] <= 1 || splitNumber[0] >= 6) && splitNumber[2] === 5) {
+    return isSpecial ? '臨高速貨C' : '高速貨C';
+  }
+
+  if (splitNumber[0] === 2) {
+    return null;
+  }
+
+  if (splitNumber[2] >= 6 && splitNumber[2] <= 8) {
+    return isSpecial ? '臨専貨A' : '専貨A';
+  }
+
+  if (splitNumber[2] === 9) {
+    return isSpecial ? '臨専貨B' : '専貨B';
+  }
+
+  return null;
 }
 
 function isPassengerNumber(splitNumber: number[]): boolean {
-    return splitNumber[2] <= 4;
+  return splitNumber[2] <= 4;
 }
 
 function isFreightNumber(splitNumber: number[]): boolean {
-    return splitNumber[2] >= 5;
+  return splitNumber[2] >= 5;
 }
 
 function isPassengerSpecialNumber(splitNumber: number[]): boolean {
-    return isPassengerNumber(splitNumber) && splitNumber[0] >= 6;
+  return isPassengerNumber(splitNumber) && splitNumber[0] >= 6;
 }
 
 function isFreightSpecialNumber(splitNumber: number[]): boolean {
-    return isFreightNumber(splitNumber) && splitNumber[0] >= 8;
+  return isFreightNumber(splitNumber) && splitNumber[0] >= 8;
 }
 
 function convertToSplitNumber(trainNumber: string): number[] {
-    return trainNumber
-        .toString()
-        .padStart(4, '0')
-        .split('')
-        .map((value) => Number.parseInt(value, 10));
+  return trainNumber
+    .toString()
+    .padStart(4, '0')
+    .split('')
+    .map((value) => Number.parseInt(value, 10));
 }

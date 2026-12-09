@@ -5,46 +5,46 @@
  * 同じgroupで開始値に戻ったときは、その履歴だけを除き、次の入力を新しいgroupとして扱う。
  */
 export interface EditHistory<T> {
-    past: T[];
-    present: T;
-    future: T[];
-    group: string | null;
+  past: T[];
+  present: T;
+  future: T[];
+  group: string | null;
 }
 
 export function createHistory<T>(present: T): EditHistory<T> {
-    return { past: [], present, future: [], group: null };
+  return { past: [], present, future: [], group: null };
 }
 
 export function recordEdit<T>(history: EditHistory<T>, next: T, group: string | null = null): EditHistory<T> {
-    if (JSON.stringify(history.present) === JSON.stringify(next)) return history;
-    const continuing = group != null && group === history.group;
-    if (continuing && JSON.stringify(history.past.at(-1)) === JSON.stringify(next)) {
-        return { past: history.past.slice(0, -1), present: next, future: [], group: null };
-    }
-    return {
-        past: continuing ? history.past : [...history.past, history.present],
-        present: next,
-        future: [],
-        group,
-    };
+  if (JSON.stringify(history.present) === JSON.stringify(next)) return history;
+  const continuing = group != null && group === history.group;
+  if (continuing && JSON.stringify(history.past.at(-1)) === JSON.stringify(next)) {
+    return { past: history.past.slice(0, -1), present: next, future: [], group: null };
+  }
+  return {
+    past: continuing ? history.past : [...history.past, history.present],
+    present: next,
+    future: [],
+    group,
+  };
 }
 
 export function undoEdit<T>(history: EditHistory<T>): EditHistory<T> {
-    if (history.past.length === 0) return history;
-    return {
-        past: history.past.slice(0, -1),
-        present: history.past[history.past.length - 1],
-        future: [history.present, ...history.future],
-        group: null,
-    };
+  if (history.past.length === 0) return history;
+  return {
+    past: history.past.slice(0, -1),
+    present: history.past[history.past.length - 1],
+    future: [history.present, ...history.future],
+    group: null,
+  };
 }
 
 export function redoEdit<T>(history: EditHistory<T>): EditHistory<T> {
-    if (history.future.length === 0) return history;
-    return {
-        past: [...history.past, history.present],
-        present: history.future[0],
-        future: history.future.slice(1),
-        group: null,
-    };
+  if (history.future.length === 0) return history;
+  return {
+    past: [...history.past, history.present],
+    present: history.future[0],
+    future: history.future.slice(1),
+    group: null,
+  };
 }

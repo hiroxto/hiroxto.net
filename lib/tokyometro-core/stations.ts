@@ -11,19 +11,19 @@ import type { StationOption } from '@/lib/tokyometro-core/types';
 
 /** マスターに登録された駅IDだけを許可する共通の検証規則。 */
 export const stationIdSchema = z.enum(Object.keys(STATION_NAMES) as StationId[], {
-    error: '指定された駅が見つかりません',
+  error: '指定された駅が見つかりません',
 });
 
 /** 駅選択用の{id: 駅ID, name: 日本語駅名, lineIds: 所属路線ID配列}の一覧。駅データの定義順を維持する。 */
 export const stations: StationOption[] = stationIds.map((id) => ({
-    id,
-    name: STATION_NAMES[id],
-    lineIds: [...(stationLineIds.get(id) ?? [])],
+  id,
+  name: STATION_NAMES[id],
+  lineIds: [...(stationLineIds.get(id) ?? [])],
 }));
 
 /** 文字列が登録済みの駅IDかを判定し、型を絞り込む。 */
 export function isStationId(value: string): value is StationId {
-    return stationIdSchema.safeParse(value).success;
+  return stationIdSchema.safeParse(value).success;
 }
 
 /**
@@ -32,14 +32,13 @@ export function isStationId(value: string): value is StationId {
  * https://www.tokyometro.jp/ticket/terms/pdf/ryokyaku_eigyo_260614.pdf
  */
 export function isSameStation(first: StationId | null, second: StationId | null): boolean {
-    return (
-        first != null &&
-        second != null &&
-        (first === second ||
-            CROSS_STATION_TRANSFERS.some(
-                ({ fromStationId, toStationId }) =>
-                    (first === fromStationId && second === toStationId) ||
-                    (first === toStationId && second === fromStationId),
-            ))
-    );
+  return (
+    first != null &&
+    second != null &&
+    (first === second ||
+      CROSS_STATION_TRANSFERS.some(
+        ({ fromStationId, toStationId }) =>
+          (first === fromStationId && second === toStationId) || (first === toStationId && second === fromStationId),
+      ))
+  );
 }

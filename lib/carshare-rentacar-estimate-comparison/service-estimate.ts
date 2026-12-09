@@ -3,27 +3,27 @@ export type InputValue = string | number;
 export type ToyotaPlan = 'short' | '6' | '12' | '24';
 
 export const serviceDetails = {
-    rentalCar: { id: 'rentalCar', label: 'レンタカー', url: null },
-    timesCar: { id: 'timesCar', label: 'タイムズカー', url: 'https://share.timescar.jp/fare/use.html' },
-    toyotaShare: { id: 'toyotaShare', label: 'トヨタシェア', url: 'https://mobility.toyota.jp/r-toyotashare/price/' },
+  rentalCar: { id: 'rentalCar', label: 'レンタカー', url: null },
+  timesCar: { id: 'timesCar', label: 'タイムズカー', url: 'https://share.timescar.jp/fare/use.html' },
+  toyotaShare: { id: 'toyotaShare', label: 'トヨタシェア', url: 'https://mobility.toyota.jp/r-toyotashare/price/' },
 } as const;
 export const services = Object.values(serviceDetails);
 
 function parseNumber(value: InputValue): number | null {
-    if (typeof value === 'string' && value.trim() === '') return null;
-    const number = Number(value);
-    return Number.isFinite(number) && number >= 0 ? number : null;
+  if (typeof value === 'string' && value.trim() === '') return null;
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? number : null;
 }
 
 interface ServiceEstimateInput {
-    service: ServiceId;
-    distanceKm: InputValue;
-    gasolinePrice: InputValue;
-    fuelEfficiency: InputValue;
-    usageFee: InputValue;
-    allDistance: boolean;
-    toyotaPlan: ToyotaPlan;
-    toyotaHours: InputValue;
+  service: ServiceId;
+  distanceKm: InputValue;
+  gasolinePrice: InputValue;
+  fuelEfficiency: InputValue;
+  usageFee: InputValue;
+  allDistance: boolean;
+  toyotaPlan: ToyotaPlan;
+  toyotaHours: InputValue;
 }
 
 /**
@@ -38,39 +38,39 @@ interface ServiceEstimateInput {
  * 金額は円単位に四捨五入する。
  */
 export function prepareServiceEstimate(input: Omit<ServiceEstimateInput, 'distanceKm'>) {
-    let usageFee = parseNumber(input.usageFee);
-    let runningCostAt: (distanceKm: number) => number;
-    if (input.service === 'toyotaShare') {
-        if (input.toyotaPlan === 'short') {
-            const hours = parseNumber(input.toyotaHours);
-            if (hours === null || hours <= 0 || hours > 6) return null;
-            usageFee = Math.ceil((hours * 60) / 15) * 220;
-            runningCostAt = () => 0;
-        } else {
-            usageFee = { '6': 5610, '12': 5940, '24': 7810 }[input.toyotaPlan];
-            runningCostAt = (distance) => Math.round(distance * 16);
-        }
-    } else if (input.service === 'timesCar') {
-        runningCostAt = (distance) => Math.round((input.allDistance ? distance : Math.max(distance - 20, 0)) * 20);
+  let usageFee = parseNumber(input.usageFee);
+  let runningCostAt: (distanceKm: number) => number;
+  if (input.service === 'toyotaShare') {
+    if (input.toyotaPlan === 'short') {
+      const hours = parseNumber(input.toyotaHours);
+      if (hours === null || hours <= 0 || hours > 6) return null;
+      usageFee = Math.ceil((hours * 60) / 15) * 220;
+      runningCostAt = () => 0;
     } else {
-        const gasolinePrice = parseNumber(input.gasolinePrice);
-        const fuelEfficiency = parseNumber(input.fuelEfficiency);
-        if (gasolinePrice === null || fuelEfficiency === null || fuelEfficiency === 0) return null;
-        runningCostAt = (distance) => Math.round((distance / fuelEfficiency) * gasolinePrice);
+      usageFee = { '6': 5610, '12': 5940, '24': 7810 }[input.toyotaPlan];
+      runningCostAt = (distance) => Math.round(distance * 16);
     }
-    if (usageFee === null) return null;
+  } else if (input.service === 'timesCar') {
+    runningCostAt = (distance) => Math.round((input.allDistance ? distance : Math.max(distance - 20, 0)) * 20);
+  } else {
+    const gasolinePrice = parseNumber(input.gasolinePrice);
+    const fuelEfficiency = parseNumber(input.fuelEfficiency);
+    if (gasolinePrice === null || fuelEfficiency === null || fuelEfficiency === 0) return null;
+    runningCostAt = (distance) => Math.round((distance / fuelEfficiency) * gasolinePrice);
+  }
+  if (usageFee === null) return null;
 
-    // 距離以外の入力は検証済み。呼び出し元は、返された関数に有効な距離を渡す。
-    const fee = usageFee;
-    return (distanceKm: number) => {
-        const runningCost = runningCostAt(distanceKm);
-        return { usageFee: Math.round(fee), runningCost, total: Math.round(fee + runningCost) };
-    };
+  // 距離以外の入力は検証済み。呼び出し元は、返された関数に有効な距離を渡す。
+  const fee = usageFee;
+  return (distanceKm: number) => {
+    const runningCost = runningCostAt(distanceKm);
+    return { usageFee: Math.round(fee), runningCost, total: Math.round(fee + runningCost) };
+  };
 }
 
 export function estimateService(input: ServiceEstimateInput) {
-    const distance = parseNumber(input.distanceKm);
-    if (distance === null) return null;
-    const estimateAt = prepareServiceEstimate(input);
-    return estimateAt === null ? null : estimateAt(distance);
+  const distance = parseNumber(input.distanceKm);
+  if (distance === null) return null;
+  const estimateAt = prepareServiceEstimate(input);
+  return estimateAt === null ? null : estimateAt(distance);
 }

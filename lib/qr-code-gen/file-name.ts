@@ -7,5 +7,5 @@ export type QrCodeFileExtension = 'png' | 'svg';
  * 形式は `qrcode-yyyyMMdd-HHmmss.<拡張子>` とし、日時は実行環境のローカル時刻で表す。
  */
 export function buildQrCodeFileName(date: Date, extension: QrCodeFileExtension): string {
-    return `qrcode-${format(date, 'yyyyMMdd-HHmmss')}.${extension}`;
+  return `qrcode-${format(date, 'yyyyMMdd-HHmmss')}.${extension}`;
 }
