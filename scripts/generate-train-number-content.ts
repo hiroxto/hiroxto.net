@@ -7,7 +7,7 @@ const contentDirPath = path.resolve(__dirname, '../lib/train-number/content');
 const generatedDirPath = path.resolve(__dirname, '../lib/train-number/gen');
 
 // content/*.md ごとに、同名の gen/*.ts を生成する。
-// --check を付けると書き込まず、生成結果と異なるファイル・不足しているファイル・対応する Markdown がないファイルを報告して終了コード 1 で終わる。
+// --check を付けると書き込まず、生成結果と異なるファイル・不足しているファイル・対応する Markdown がないファイルを、問題の種類に応じた対処方法とともに報告して終了コード 1 で終わる。
 const isCheckMode = process.argv.includes('--check');
 
 function normalizeLineEndings(value: string): string {
@@ -50,7 +50,8 @@ async function readFileIfExists(filePath: string): Promise<string | null> {
 
 async function main(): Promise<void> {
   const contentNames = await listBaseNames(contentDirPath, '.md');
-  const problems: string[] = [];
+  const regenerationProblems: string[] = [];
+  const orphanProblems: string[] = [];
 
   for (const name of contentNames) {
     const markdownContent = await readFile(path.join(contentDirPath, `${name}.md`), 'utf8');
@@ -64,25 +65,33 @@ async function main(): Promise<void> {
 
     const currentSource = await readFileIfExists(generatedFilePath);
     if (currentSource == null) {
-      problems.push(`lib/train-number/gen/${name}.ts がありません`);
+      regenerationProblems.push(`lib/train-number/gen/${name}.ts がありません`);
     } else if (currentSource !== generatedSource) {
-      problems.push(`lib/train-number/gen/${name}.ts が content/${name}.md の生成結果と異なります`);
+      regenerationProblems.push(`lib/train-number/gen/${name}.ts が content/${name}.md の生成結果と異なります`);
     }
   }
 
   for (const name of await listBaseNames(generatedDirPath, '.ts')) {
     if (!contentNames.includes(name)) {
-      problems.push(`lib/train-number/gen/${name}.ts に対応する content/${name}.md がありません`);
+      orphanProblems.push(`lib/train-number/gen/${name}.ts に対応する content/${name}.md がありません`);
     }
   }
 
-  if (problems.length > 0) {
-    console.error(
-      [
-        ...problems,
-        'lib/train-number/content/*.md を編集し、npm run generate:train-number-content で再生成してください。',
-      ].join('\n'),
+  const messages = [...regenerationProblems, ...orphanProblems];
+  if (regenerationProblems.length > 0) {
+    messages.push(
+      'lib/train-number/content/*.md を編集し、npm run generate:train-number-content で再生成してください。',
     );
+  }
+  // 再生成では gen/*.ts を削除しないため、対応する Markdown がないファイルは手作業で削除する必要がある。
+  if (orphanProblems.length > 0) {
+    messages.push(
+      'content/*.md を削除・改名した場合は、対応しなくなった lib/train-number/gen/*.ts を削除してください。',
+    );
+  }
+
+  if (messages.length > 0) {
+    console.error(messages.join('\n'));
     process.exitCode = 1;
   }
 }
