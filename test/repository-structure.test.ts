@@ -32,8 +32,11 @@ function findTestSubject(testFilePath: string): string | null {
 }
 
 describe('テストファイルの配置', () => {
-  it('テストファイルは *.test.ts または *.test.tsx とし、*.spec.* は使わない', () => {
-    expect(trackedFiles.filter((filePath) => /\.spec\.[cm]?[jt]sx?$/.test(filePath))).toEqual([]);
+  it('テストファイルは *.test.ts または *.test.tsx とし、ほかの拡張子や *.spec.* は使わない', () => {
+    // Vitest の既定の検出対象（*.{test,spec}.?(c|m)[jt]s?(x)）を対象にする。
+    const testFiles = trackedFiles.filter((filePath) => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(filePath));
+
+    expect(testFiles.filter((filePath) => !/\.test\.tsx?$/.test(filePath))).toEqual([]);
   });
 
   it('test/ 以外のテストファイルは、同じディレクトリに名前の先頭が一致する実装ファイルがある', () => {
