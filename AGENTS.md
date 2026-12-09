@@ -59,12 +59,6 @@
 - 仕様が不明な場合は依頼者へ確認する。実装から推測して仕様コメントを書き換えない。
 - 完了前に仕様コメント・実装・関連テストの整合を確認する。完了報告には、更新箇所または更新不要と判断した理由を書く。
 
-## 生成ファイルは生成元から更新する
-
-- `lib/train-number/gen/*.ts` は直接編集しない。
-- `lib/train-number/content/*.md` を更新したら、`npm run generate:train-number-content` で再生成する。
-- 生成結果の差分は `npm run check:train-number-content` で確認する。
-
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
