@@ -48,7 +48,6 @@
 ## コードの書き方
 
 - named export を優先する。Next.js のページやレイアウトなど、フレームワークが求める箇所では default export を使う。
-- 関数は TSX では `function` による宣言、`lib/` ではアロー関数を優先する。
 - ファイル名は `site-page-frame.tsx` のような kebab-case、コンポーネント名は PascalCase、変数・関数名は camelCase とする。
 - import にはルートを指すエイリアス `@/` を使う。
 

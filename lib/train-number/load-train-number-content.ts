@@ -10,6 +10,6 @@ const trainNumberContentMap = {
     '2021-03-13.md': content20210313,
 } as const;
 
-export const loadTrainNumberContent = (fileName: keyof typeof trainNumberContentMap): string => {
+export function loadTrainNumberContent(fileName: keyof typeof trainNumberContentMap): string {
     return trainNumberContentMap[fileName];
-};
+}

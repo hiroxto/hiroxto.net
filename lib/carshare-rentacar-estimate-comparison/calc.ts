@@ -8,25 +8,27 @@ import type {
 const timesCarDistanceChargePerKm = 20;
 const distanceChargeFreeKm = 20;
 
-const calcCarShareDistanceCharge = (
+function calcCarShareDistanceCharge(
     distanceKm: number,
     carShareDistanceChargeMode: CarShareDistanceChargeMode,
-): number => {
+): number {
     const chargeableDistanceKm =
         carShareDistanceChargeMode === 'after20km' ? Math.max(distanceKm - distanceChargeFreeKm, 0) : distanceKm;
 
     return Math.round(chargeableDistanceKm * timesCarDistanceChargePerKm);
-};
+}
 
-const calcRentalCarGasolineCost = (
+function calcRentalCarGasolineCost(
     distanceKm: number,
     gasolinePricePerLiter: number,
     fuelEfficiencyKmPerLiter: number,
-): number => Math.round((distanceKm / fuelEfficiencyKmPerLiter) * gasolinePricePerLiter);
+): number {
+    return Math.round((distanceKm / fuelEfficiencyKmPerLiter) * gasolinePricePerLiter);
+}
 
-export const compareCarshareRentacarEstimate = (
+export function compareCarshareRentacarEstimate(
     input: CarshareRentacarEstimateComparisonInput,
-): CarshareRentacarEstimateComparisonResult => {
+): CarshareRentacarEstimateComparisonResult {
     const carShareDistanceCharge = calcCarShareDistanceCharge(input.distanceKm, input.carShareDistanceChargeMode);
     const rentalCarGasolineCost = calcRentalCarGasolineCost(
         input.distanceKm,
@@ -50,4 +52,4 @@ export const compareCarshareRentacarEstimate = (
         difference,
         cheaperService,
     };
-};
+}

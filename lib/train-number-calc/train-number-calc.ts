@@ -1,7 +1,7 @@
 import { trainNumberValueSchema } from '@/lib/train-number-calc/train-number-form';
 import type { TrainNumberType } from './train-number-type';
 
-export const calcTrainNumberType = (trainNumber: string): TrainNumberType | null => {
+export function calcTrainNumberType(trainNumber: string): TrainNumberType | null {
     const result = trainNumberValueSchema.safeParse(trainNumber);
     if (!result.success) {
         return null;
@@ -10,9 +10,9 @@ export const calcTrainNumberType = (trainNumber: string): TrainNumberType | null
     const splitNumber = convertToSplitNumber(result.data);
 
     return isPassengerNumber(splitNumber) ? getPassengerType(splitNumber) : getFreightType(splitNumber);
-};
+}
 
-const getPassengerType = (splitNumber: number[]): TrainNumberType | null => {
+function getPassengerType(splitNumber: number[]): TrainNumberType | null {
     if (!isPassengerNumber(splitNumber)) {
         return null;
     }
@@ -32,7 +32,7 @@ const getPassengerType = (splitNumber: number[]): TrainNumberType | null => {
     }
 
     return null;
-};
+}
 
 /**
  * 通常貨物は、百の位0なら高速貨A/B、千の位0〜1・百の位1〜9なら高速貨C。
@@ -40,7 +40,7 @@ const getPassengerType = (splitNumber: number[]): TrainNumberType | null => {
  * 千の位6〜7の季節列車、8〜9の臨時列車は同じ百の位・下2桁の条件を使う。
  * 季節列車は通常種別、臨時列車は「臨」を付けた種別を返す。
  */
-const getFreightType = (splitNumber: number[]): TrainNumberType | null => {
+function getFreightType(splitNumber: number[]): TrainNumberType | null {
     if (!isFreightNumber(splitNumber)) {
         return null;
     }
@@ -72,28 +72,28 @@ const getFreightType = (splitNumber: number[]): TrainNumberType | null => {
     }
 
     return null;
-};
+}
 
-const isPassengerNumber = (splitNumber: number[]): boolean => {
+function isPassengerNumber(splitNumber: number[]): boolean {
     return splitNumber[2] <= 4;
-};
+}
 
-const isFreightNumber = (splitNumber: number[]): boolean => {
+function isFreightNumber(splitNumber: number[]): boolean {
     return splitNumber[2] >= 5;
-};
+}
 
-const isPassengerSpecialNumber = (splitNumber: number[]): boolean => {
+function isPassengerSpecialNumber(splitNumber: number[]): boolean {
     return isPassengerNumber(splitNumber) && splitNumber[0] >= 6;
-};
+}
 
-const isFreightSpecialNumber = (splitNumber: number[]): boolean => {
+function isFreightSpecialNumber(splitNumber: number[]): boolean {
     return isFreightNumber(splitNumber) && splitNumber[0] >= 8;
-};
+}
 
-const convertToSplitNumber = (trainNumber: string): number[] => {
+function convertToSplitNumber(trainNumber: string): number[] {
     return trainNumber
         .toString()
         .padStart(4, '0')
         .split('')
         .map((value) => Number.parseInt(value, 10));
-};
+}

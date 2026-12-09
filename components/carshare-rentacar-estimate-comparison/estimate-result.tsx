@@ -1,7 +1,9 @@
 import { Badge, Divider, Group, Stack, Text } from '@mantine/core';
 import type { estimateService, ServiceId } from '@/lib/carshare-rentacar-estimate-comparison/service-estimate';
 
-const formatYen = (value: number): string => `${new Intl.NumberFormat('ja-JP').format(value)}円`;
+function formatYen(value: number): string {
+    return `${new Intl.NumberFormat('ja-JP').format(value)}円`;
+}
 
 interface EstimateResultProps {
     serviceId: ServiceId;

@@ -9,11 +9,11 @@ export const serviceDetails = {
 } as const;
 export const services = Object.values(serviceDetails);
 
-const parseNumber = (value: InputValue): number | null => {
+function parseNumber(value: InputValue): number | null {
     if (typeof value === 'string' && value.trim() === '') return null;
     const number = Number(value);
     return Number.isFinite(number) && number >= 0 ? number : null;
-};
+}
 
 interface ServiceEstimateInput {
     service: ServiceId;
@@ -37,7 +37,7 @@ interface ServiceEstimateInput {
  * 出典: https://mobility.toyota.jp/r-toyotashare/price/ （2026-11-03確認）
  * 金額は円単位に四捨五入する。
  */
-export const prepareServiceEstimate = (input: Omit<ServiceEstimateInput, 'distanceKm'>) => {
+export function prepareServiceEstimate(input: Omit<ServiceEstimateInput, 'distanceKm'>) {
     let usageFee = parseNumber(input.usageFee);
     let runningCostAt: (distanceKm: number) => number;
     if (input.service === 'toyotaShare') {
@@ -66,11 +66,11 @@ export const prepareServiceEstimate = (input: Omit<ServiceEstimateInput, 'distan
         const runningCost = runningCostAt(distanceKm);
         return { usageFee: Math.round(fee), runningCost, total: Math.round(fee + runningCost) };
     };
-};
+}
 
-export const estimateService = (input: ServiceEstimateInput) => {
+export function estimateService(input: ServiceEstimateInput) {
     const distance = parseNumber(input.distanceKm);
     if (distance === null) return null;
     const estimateAt = prepareServiceEstimate(input);
     return estimateAt === null ? null : estimateAt(distance);
-};
+}

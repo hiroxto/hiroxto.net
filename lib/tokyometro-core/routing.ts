@@ -23,7 +23,7 @@ export type RideSegment = RouteLeg & { rideSteps: RideStep[] };
 const transferCache = new Map<string, TransferStep[]>();
 
 /** 同駅・異駅名の乗換を両方向の定義から求め、改札外を優先して返す。 */
-export const getTransfers = (stationId: StationId, fromLineId: LineId): TransferStep[] => {
+export function getTransfers(stationId: StationId, fromLineId: LineId): TransferStep[] {
     const cacheKey = `${stationId}:${fromLineId}`;
     const cached = transferCache.get(cacheKey);
     if (cached != null) return cached;
@@ -66,7 +66,7 @@ export const getTransfers = (stationId: StationId, fromLineId: LineId): Transfer
     );
     transferCache.set(cacheKey, transfers);
     return transfers;
-};
+}
 
 /** 「開始駅ID:路線ID:着駅ID:着駅での打ち切り有無」をキーに乗車区間を保存する。訪問履歴による除外は主探索で行う。 */
 const rideSegmentCache = new Map<string, RideSegment[]>();
@@ -76,12 +76,12 @@ const rideSegmentCache = new Map<string, RideSegment[]>();
  * 途中の乗換駅は通過も認める。stopAtDestinationがtrueなら着駅で延長を止める。
  * falseなら着駅を通り越す区間も列挙する。区間内での駅の再訪は禁止する。
  */
-export const getRideSegments = (
+export function getRideSegments(
     fromStationId: StationId,
     lineId: LineId,
     destinationStationId: StationId,
     stopAtDestination = true,
-): RideSegment[] => {
+): RideSegment[] {
     // 計算結果を再利用するための入力条件のキー。
     const cacheKey = `${fromStationId}:${lineId}:${destinationStationId}:${stopAtDestination}`;
     // 同じ条件で計算済みの値。存在すれば再計算を省く。
@@ -109,7 +109,7 @@ export const getRideSegments = (
      * 同一路線の乗車区間を再帰的に延長する。候補に保存するときは乗車記録を複製する。
      * distanceTenthsは開始駅から現在駅までの累積実乗車距離。再帰後に訪問履歴と記録を戻す。
      */
-    const visit = (stationId: StationId, distanceTenths: number): void => {
+    function visit(stationId: StationId, distanceTenths: number): void {
         if (stationId !== fromStationId && (stationId === destinationStationId || transferStationIds.has(stationId))) {
             segments.push({
                 fromStationId,
@@ -124,7 +124,7 @@ export const getRideSegments = (
             return;
         }
 
-        for (const edge of lineGraph.get(stationId) ?? []) {
+        for (const edge of lineGraph?.get(stationId) ?? []) {
             if (visitedStations.has(edge.stationId)) {
                 continue;
             }
@@ -143,7 +143,7 @@ export const getRideSegments = (
             rideSteps.pop();
             visitedStations.delete(edge.stationId);
         }
-    };
+    }
 
     visit(fromStationId, 0);
     // 距離・駅IDの順序は訪問履歴や必須乗換地点に依存しない。
@@ -153,4 +153,4 @@ export const getRideSegments = (
     );
     rideSegmentCache.set(cacheKey, segments);
     return segments;
-};
+}

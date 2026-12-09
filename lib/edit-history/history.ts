@@ -11,9 +11,11 @@ export interface EditHistory<T> {
     group: string | null;
 }
 
-export const createHistory = <T>(present: T): EditHistory<T> => ({ past: [], present, future: [], group: null });
+export function createHistory<T>(present: T): EditHistory<T> {
+    return { past: [], present, future: [], group: null };
+}
 
-export const recordEdit = <T>(history: EditHistory<T>, next: T, group: string | null = null): EditHistory<T> => {
+export function recordEdit<T>(history: EditHistory<T>, next: T, group: string | null = null): EditHistory<T> {
     if (JSON.stringify(history.present) === JSON.stringify(next)) return history;
     const continuing = group != null && group === history.group;
     if (continuing && JSON.stringify(history.past.at(-1)) === JSON.stringify(next)) {
@@ -25,9 +27,9 @@ export const recordEdit = <T>(history: EditHistory<T>, next: T, group: string | 
         future: [],
         group,
     };
-};
+}
 
-export const undoEdit = <T>(history: EditHistory<T>): EditHistory<T> => {
+export function undoEdit<T>(history: EditHistory<T>): EditHistory<T> {
     if (history.past.length === 0) return history;
     return {
         past: history.past.slice(0, -1),
@@ -35,9 +37,9 @@ export const undoEdit = <T>(history: EditHistory<T>): EditHistory<T> => {
         future: [history.present, ...history.future],
         group: null,
     };
-};
+}
 
-export const redoEdit = <T>(history: EditHistory<T>): EditHistory<T> => {
+export function redoEdit<T>(history: EditHistory<T>): EditHistory<T> {
     if (history.future.length === 0) return history;
     return {
         past: [...history.past, history.present],
@@ -45,4 +47,4 @@ export const redoEdit = <T>(history: EditHistory<T>): EditHistory<T> => {
         future: history.future.slice(1),
         group: null,
     };
-};
+}

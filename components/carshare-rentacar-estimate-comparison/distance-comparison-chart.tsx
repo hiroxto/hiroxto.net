@@ -13,7 +13,9 @@ import {
 import type { InputValue } from '@/lib/carshare-rentacar-estimate-comparison/service-estimate';
 
 const colors = ['#1971c2', '#d9480f', '#087f5b', '#862e9c', '#c2255c', '#5c5f66'];
-const distanceLabel = (value: number) => value.toLocaleString('ja-JP', { maximumFractionDigits: 1 });
+function distanceLabel(value: number) {
+    return value.toLocaleString('ja-JP', { maximumFractionDigits: 1 });
+}
 const bandsPerPage = 20;
 
 function FeeLines({

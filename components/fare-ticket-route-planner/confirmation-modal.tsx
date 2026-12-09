@@ -45,15 +45,15 @@ export function useConfirmationModal() {
     const [isOpened, { open, close }] = useDisclosure(false);
     const [onConfirmCallback, setOnConfirmCallback] = useState<(() => void) | null>(null);
 
-    const openModal = (onConfirm: () => void) => {
+    function openModal(onConfirm: () => void) {
         setOnConfirmCallback(() => onConfirm);
         open();
-    };
+    }
 
-    const handleConfirm = () => {
+    function handleConfirm() {
         onConfirmCallback?.();
         close();
-    };
+    }
 
     return {
         isOpened,

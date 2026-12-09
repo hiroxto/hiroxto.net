@@ -12,7 +12,7 @@ import { isSameStation } from '@/lib/tokyometro-core/stations';
 import type { Fare, RouteResult, RouteTransfer } from '@/lib/tokyometro-core/types';
 
 /** 0.1km単位の距離をkm単位に切り上げ、最低1kmとして距離帯別の運賃を返す。 */
-const getRegularFare = (distanceTenths: number): Fare => {
+function getRegularFare(distanceTenths: number): Fare {
     // 端数を切り上げ、最低1kmにした運賃判定用距離。
     const roundedKilometers = Math.max(1, Math.ceil(distanceTenths / 10));
 
@@ -33,14 +33,15 @@ const getRegularFare = (distanceTenths: number): Fare => {
     }
 
     return { ic: 324, ticket: 330 };
-};
+}
 
 /** 二つの駅が指定した駅ペアと一致するかを、方向を区別せず判定する。 */
-const isSamePair = (first: StationId, second: StationId, pair: readonly [StationId, StationId]): boolean =>
-    (first === pair[0] && second === pair[1]) || (first === pair[1] && second === pair[0]);
+function isSamePair(first: StationId, second: StationId, pair: readonly [StationId, StationId]): boolean {
+    return (first === pair[0] && second === pair[1]) || (first === pair[1] && second === pair[0]);
+}
 
 /** 綾瀬・北千住と南北線共用区間の特定運賃を先に判定し、それ以外は距離帯別運賃を返す。 */
-const getFare = (originStationId: StationId, destinationStationId: StationId, distanceTenths: number): Fare => {
+function getFare(originStationId: StationId, destinationStationId: StationId, distanceTenths: number): Fare {
     if (isSamePair(originStationId, destinationStationId, ['ayase', 'kita-senju'])) {
         return { ic: 155, ticket: 160 };
     }
@@ -53,16 +54,16 @@ const getFare = (originStationId: StationId, destinationStationId: StationId, di
     }
 
     return getRegularFare(distanceTenths);
-};
+}
 
 /**
  * 発着駅間の最短運賃計算距離と運賃を返す。到達可能な経路がない場合はエラーにする。
  * 途中の改札外出場駅は考慮しない。経路ごとの運賃はcalculateRouteFareで求める。
  */
-export const calculateFareBetweenStations = (
+export function calculateFareBetweenStations(
     originStationId: StationId,
     destinationStationId: StationId,
-): Fare & { shortestDistanceTenths: number } => {
+): Fare & { shortestDistanceTenths: number } {
     if (isSameStation(originStationId, destinationStationId)) {
         throw new Error('乗車駅と降車駅には異なる駅を指定してください');
     }
@@ -77,7 +78,7 @@ export const calculateFareBetweenStations = (
         ...getFare(originStationId, destinationStationId, shortestDistanceTenths),
         shortestDistanceTenths,
     };
-};
+}
 
 /**
  * 発駅から着駅までの運賃と、発駅から各改札外出場駅までの運賃を比較し、IC・きっぷそれぞれの最大値を返す。
@@ -86,12 +87,12 @@ export const calculateFareBetweenStations = (
  * shortestDistancesは発駅からの最短運賃計算距離。省略時は共通キャッシュから取得する。
  * 検索条件による乗換地点の制限は運賃計算には適用しない。
  */
-export const calculateRouteFare = (
+export function calculateRouteFare(
     originStationId: StationId,
     destinationStationId: StationId,
     transfers: RouteTransfer[],
     shortestDistances = getShortestFareDistances(originStationId),
-): Pick<RouteResult, 'shortestDistanceTenths' | 'fare' | 'fareCheckpoints'> => {
+): Pick<RouteResult, 'shortestDistanceTenths' | 'fare' | 'fareCheckpoints'> {
     if (isSameStation(originStationId, destinationStationId)) {
         throw new Error('乗車駅と降車駅には異なる駅を指定してください');
     }
@@ -122,4 +123,4 @@ export const calculateRouteFare = (
     );
 
     return { shortestDistanceTenths, fare, fareCheckpoints };
-};
+}

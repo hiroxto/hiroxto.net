@@ -77,7 +77,9 @@ const maximumOutsideTransferCountOptions = [
     })),
 ];
 
-const formatYen = (value: number): string => `${value.toLocaleString('ja-JP')}円`;
+function formatYen(value: number): string {
+    return `${value.toLocaleString('ja-JP')}円`;
+}
 
 function LineBadge({ lineId }: { lineId: LineId }) {
     const line = LINE_DEFINITIONS[lineId];
@@ -346,7 +348,7 @@ export function TokyoMetroTransferSearchPage({
 
     const areAllOutsideTransfersSelected = outsideTransferIds.length === allOutsideTransferIds.length;
 
-    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
         const submittedDurationLimitMs = Number(durationLimitMs);
@@ -412,7 +414,7 @@ export function TokyoMetroTransferSearchPage({
         startTransition(() => {
             router.push(`/tools/tokyometro-transfer-search?${query.toString()}`);
         });
-    };
+    }
 
     let truncatedSearchMessage = `最大回数は未確定です（上限${outsideTransferUpperBound}回）。`;
 

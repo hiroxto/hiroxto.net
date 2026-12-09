@@ -25,7 +25,7 @@ export function RouteEditor() {
         );
     const useComplete = useInputSettingStore((state) => state.useComplete);
 
-    const handleKeyDown = (index: number, event: KeyboardEvent<HTMLInputElement>) => {
+    function handleKeyDown(index: number, event: KeyboardEvent<HTMLInputElement>) {
         if (event.key === 'Enter' && event.shiftKey) {
             addRoute(index);
         }
@@ -33,9 +33,9 @@ export function RouteEditor() {
         if (event.key === 'Tab' && !event.shiftKey && index === routes.length - 1) {
             addRoute(-1);
         }
-    };
+    }
 
-    const getLineCompletes = (index: number) => {
+    function getLineCompletes(index: number) {
         if (index === 0) {
             return stationToLines.get(departure) ?? Array.from(lineToStations.keys());
         }
@@ -44,14 +44,14 @@ export function RouteEditor() {
         const prevLine = routes[index - 1]?.line;
 
         return lines.filter((line) => line !== prevLine);
-    };
+    }
 
-    const getStationCompletes = (index: number) => {
+    function getStationCompletes(index: number) {
         const stations = lineToStations.get(routes[index]?.line ?? '') ?? [];
         const excludeStation = index === 0 ? departure : (routes[index - 1]?.station ?? '');
 
         return stations.filter((station) => station !== excludeStation);
-    };
+    }
 
     return (
         <>

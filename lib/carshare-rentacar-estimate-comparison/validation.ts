@@ -20,9 +20,9 @@ type CarshareRentacarEstimateComparisonFormInput = {
 } & { carShareDistanceChargeMode: CarShareDistanceChargeMode };
 
 /** 空欄・非有限値・負数・燃費0では結果を表示しない。数値文字列は数値に変換する。 */
-export const parseCarshareRentacarEstimateComparisonInput = (
+export function parseCarshareRentacarEstimateComparisonInput(
     input: CarshareRentacarEstimateComparisonFormInput,
-): CarshareRentacarEstimateComparisonInput | null => {
+): CarshareRentacarEstimateComparisonInput | null {
     const result = carshareRentacarEstimateComparisonInputSchema.safeParse(input);
     return result.success ? result.data : null;
-};
+}

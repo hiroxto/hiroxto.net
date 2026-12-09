@@ -42,7 +42,7 @@ import {
 } from '@/lib/swarm-checkin-regulation-checker/functions';
 import type { CheckinItem } from '@/lib/swarm-checkin-regulation-checker/types';
 
-export const SwarmCheckinRegulationCheckerPage = () => {
+export function SwarmCheckinRegulationCheckerPage() {
     const token = useSwarmCheckinRegulationCheckerTokenStore((state) => state.token);
     const setToken = useSwarmCheckinRegulationCheckerTokenStore((state) => state.setToken);
     const autoFetchIntervalSeconds = useSwarmCheckinRegulationCheckerTokenStore(
@@ -180,22 +180,22 @@ export const SwarmCheckinRegulationCheckerPage = () => {
         ],
     );
 
-    const handlePullCheckins = async () => {
+    async function handlePullCheckins() {
         await pullCheckins('manual', new Date());
-    };
+    }
 
-    const handleEnableAutoFetch = () => {
+    function handleEnableAutoFetch() {
         const now = new Date();
         setAutoFetchEnabled(true);
         setNextAutoFetchAt(add(now, { seconds: autoFetchIntervalSeconds }));
         resetAutoFetchStability();
-    };
+    }
 
-    const handleDisableAutoFetch = () => {
+    function handleDisableAutoFetch() {
         setAutoFetchEnabled(false);
         setNextAutoFetchAt(null);
         resetAutoFetchStability();
-    };
+    }
 
     useEffect(() => {
         if (!autoFetchEnabled || isLoading || token === '' || nextAutoFetchAt == null) {
@@ -413,4 +413,4 @@ export const SwarmCheckinRegulationCheckerPage = () => {
             </Stack>
         </SiteSubpageFrame>
     );
-};
+}

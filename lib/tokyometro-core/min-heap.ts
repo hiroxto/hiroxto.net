@@ -3,10 +3,10 @@
  * compare(a, b)が負ならaを優先する。pushで要素を追加し、popで最小要素を取り除いて返す。
  * ヒープが空のときにpopを呼ぶとundefinedを返す。同順位の取り出し順は保証しない。追加・取り出しはO(log n)。
  */
-export const createMinHeap = <T>(compare: (first: T, second: T) => number) => {
+export function createMinHeap<T>(compare: (first: T, second: T) => number) {
     const values: T[] = [];
 
-    const push = (value: T): void => {
+    function push(value: T): void {
         let index = values.length;
         values.push(value);
         while (index > 0) {
@@ -16,9 +16,9 @@ export const createMinHeap = <T>(compare: (first: T, second: T) => number) => {
             index = parent;
         }
         values[index] = value;
-    };
+    }
 
-    const pop = (): T | undefined => {
+    function pop(): T | undefined {
         if (values.length === 0) return undefined;
         const minimum = values[0];
         const last = values[values.length - 1];
@@ -35,7 +35,7 @@ export const createMinHeap = <T>(compare: (first: T, second: T) => number) => {
         }
         values[index] = last;
         return minimum;
-    };
+    }
 
     return { push, pop };
-};
+}

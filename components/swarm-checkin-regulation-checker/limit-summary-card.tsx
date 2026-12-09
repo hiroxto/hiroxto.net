@@ -8,7 +8,7 @@ type Props = {
     result: LimitCheckResult;
 };
 
-export const LimitSummaryCard = ({ resultKey, result }: Props) => {
+export function LimitSummaryCard({ resultKey, result }: Props) {
     const detailColor = result.isLimited ? 'red' : undefined;
 
     return (
@@ -36,4 +36,4 @@ export const LimitSummaryCard = ({ resultKey, result }: Props) => {
             </Group>
         </Card>
     );
-};
+}

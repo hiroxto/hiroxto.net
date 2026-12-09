@@ -10,8 +10,11 @@ import { createMinHeap } from '@/lib/tokyometro-core/min-heap';
 import { graph, type RideEdge, stationIds } from '@/lib/tokyometro-core/network';
 
 /** 駅IDを辞書順に並べ、往復で共通の駅間キーを作る。 */
-const getStationPairKey = (firstStationId: StationId, secondStationId: StationId): string =>
-    firstStationId < secondStationId ? `${firstStationId}:${secondStationId}` : `${secondStationId}:${firstStationId}`;
+function getStationPairKey(firstStationId: StationId, secondStationId: StationId): string {
+    return firstStationId < secondStationId
+        ? `${firstStationId}:${secondStationId}`
+        : `${secondStationId}:${firstStationId}`;
+}
 
 /** 「辞書順の駅ID1:駅ID2」をキー、運賃計算距離（0.1km単位）を値とする補正表。往復で同じ値を使う。 */
 const fareCalculationDistanceOverrides = new Map(
@@ -33,10 +36,10 @@ const fareShortestDistanceCache = new Map<StationId, Map<StationId, number>>();
  * 乗車距離はgetRideDistanceで指定し、異駅名の徒歩乗換は距離0として扱う。
  * 路線の接続制約や駅の再訪制限は適用しない。到達不能な駅の距離はInfinityのまま返す。
  */
-const calculateShortestDistances = (
+function calculateShortestDistances(
     originStationId: StationId,
     getRideDistance: (fromStationId: StationId, edge: RideEdge) => number,
-): Map<StationId, number> => {
+): Map<StationId, number> {
     // 起点から各駅までの最短距離。単位は0.1km。
     const distances = new Map<StationId, number>(stationIds.map((stationId) => [stationId, Number.POSITIVE_INFINITY]));
     const queue = createMinHeap<{ stationId: StationId; distance: number }>(
@@ -62,10 +65,10 @@ const calculateShortestDistances = (
     }
 
     return distances;
-};
+}
 
 /** 実乗車距離で求めた最短距離を返し、起点ごとに再利用する。徒歩距離は0。 */
-export const getShortestActualDistances = (originStationId: StationId): Map<StationId, number> => {
+export function getShortestActualDistances(originStationId: StationId): Map<StationId, number> {
     // 同じ条件で計算済みの値。存在すれば再計算を省く。
     const cached = actualShortestDistanceCache.get(originStationId);
     if (cached != null) return cached;
@@ -74,22 +77,26 @@ export const getShortestActualDistances = (originStationId: StationId): Map<Stat
     const distances = calculateShortestDistances(originStationId, (_fromStationId, edge) => edge.distanceTenths);
     actualShortestDistanceCache.set(originStationId, distances);
     return distances;
-};
+}
 
 /**
  * 運賃計算用の駅間補正を適用して最短距離を求め、起点ごとに再利用する。
  */
-export const getShortestFareDistances = (originStationId: StationId): Map<StationId, number> => {
+export function getShortestFareDistances(originStationId: StationId): Map<StationId, number> {
     // 同じ条件で計算済みの値。存在すれば再計算を省く。
     const cached = fareShortestDistanceCache.get(originStationId);
     if (cached != null) return cached;
 
     /** 駅間に運賃計算距離の補正があれば適用し、それ以外は実乗車距離を使う。 */
-    const getRideDistance = (fromStationId: StationId, edge: RideEdge): number =>
-        fareCalculationDistanceOverrides.get(getStationPairKey(fromStationId, edge.stationId)) ?? edge.distanceTenths;
+    function getRideDistance(fromStationId: StationId, edge: RideEdge): number {
+        return (
+            fareCalculationDistanceOverrides.get(getStationPairKey(fromStationId, edge.stationId)) ??
+            edge.distanceTenths
+        );
+    }
     // 起点から各駅までの最短距離。単位は0.1km。
     const distances = calculateShortestDistances(originStationId, getRideDistance);
 
     fareShortestDistanceCache.set(originStationId, distances);
     return distances;
-};
+}

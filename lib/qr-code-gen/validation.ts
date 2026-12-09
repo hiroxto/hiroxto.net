@@ -40,10 +40,10 @@ export const qrCodeSchema = z
         },
     );
 
-export const getQrCodeValidationError = (value: string, level: QrCodeErrorCorrectionLevel): string | null => {
+export function getQrCodeValidationError(value: string, level: QrCodeErrorCorrectionLevel): string | null {
     const parseResult = qrCodeSchema.safeParse({ value, level });
     if (parseResult.success) {
         return null;
     }
     return parseResult.error.issues[0].message;
-};
+}

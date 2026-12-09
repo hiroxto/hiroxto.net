@@ -20,7 +20,7 @@ if (typeof window !== 'undefined') {
     }
 }
 
-export const useSound = (soundType: SoundType) => {
+export function useSound(soundType: SoundType) {
     const audioRef = useRef<HTMLAudioElement | null>(null);
 
     useEffect(() => {
@@ -40,4 +40,4 @@ export const useSound = (soundType: SoundType) => {
             console.error('Failed to play sound:', error);
         });
     };
-};
+}

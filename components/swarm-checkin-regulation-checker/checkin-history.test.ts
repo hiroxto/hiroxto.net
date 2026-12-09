@@ -5,29 +5,31 @@ import {
 } from '@/components/swarm-checkin-regulation-checker/checkin-history';
 import type { CheckinItem } from '@/lib/swarm-checkin-regulation-checker/types';
 
-const createCheckin = (id: string, createdAt: string): CheckinItem => ({
-    id,
-    createdAt: Math.floor(new Date(createdAt).getTime() / 1000),
-    type: 'checkin',
-    timeZoneOffset: 540,
-    venue: {
-        id: `venue-${id}`,
-        name: `venue-${id}`,
-        location: {
-            address: '',
-            lat: 0,
-            lng: 0,
-            labeledLatLngs: [],
-            postalCode: '',
-            cc: 'JP',
-            city: 'Tokyo',
-            state: 'Tokyo',
-            country: 'Japan',
-            formattedAddress: [],
+function createCheckin(id: string, createdAt: string): CheckinItem {
+    return {
+        id,
+        createdAt: Math.floor(new Date(createdAt).getTime() / 1000),
+        type: 'checkin',
+        timeZoneOffset: 540,
+        venue: {
+            id: `venue-${id}`,
+            name: `venue-${id}`,
+            location: {
+                address: '',
+                lat: 0,
+                lng: 0,
+                labeledLatLngs: [],
+                postalCode: '',
+                cc: 'JP',
+                city: 'Tokyo',
+                state: 'Tokyo',
+                country: 'Japan',
+                formattedAddress: [],
+            },
+            categories: [],
         },
-        categories: [],
-    },
-});
+    };
+}
 
 describe('checkin history', () => {
     test('期間内のチェックインだけを返すこと', () => {

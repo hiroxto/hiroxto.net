@@ -24,7 +24,7 @@ export interface CheapestDistanceBand {
 export const maximumChartDistanceKm = 10000;
 
 /** グラフ専用の範囲。0〜10000km、0.1km刻み、下限より大きい上限を必要とする。既存の走行距離入力には適用しない。 */
-export const parseDistanceRange = (min: InputValue, max: InputValue): DistanceRange | null => {
+export function parseDistanceRange(min: InputValue, max: InputValue): DistanceRange | null {
     const values = [min, max].map((value) => (typeof value === 'string' && value.trim() === '' ? NaN : Number(value)));
     if (
         values.some(
@@ -38,7 +38,7 @@ export const parseDistanceRange = (min: InputValue, max: InputValue): DistanceRa
         return null;
     const [minKm, maxKm] = values;
     return minKm < maxKm ? { minKm, maxKm } : null;
-};
+}
 
 /**
  * 距離以外の料金条件を候補ごとに一度検証し、通常の見積もりと同じ計算式・円単位の丸めで比較する。
@@ -49,7 +49,7 @@ export const parseDistanceRange = (min: InputValue, max: InputValue): DistanceRa
  * 区間の端点には比較した地点を使う。料金曲線の厳密な交点は計算しない。
  * グラフの描画点は両端と範囲内の20km地点を含めて最大502点に絞る。最安区間は0.1km刻みの全地点を使って求める。
  */
-export const compareDistances = (input: {
+export function compareDistances(input: {
     candidates: DistanceCandidate[];
     gasolinePrice: InputValue;
     fuelEfficiency: InputValue;
@@ -59,7 +59,7 @@ export const compareDistances = (input: {
     incompleteCandidateIds: string[];
     points: DistancePoint[];
     bands: CheapestDistanceBand[];
-} => {
+} {
     const { gasolinePrice, fuelEfficiency, range } = input;
     const candidates: DistanceCandidate[] = [];
     const incompleteCandidateIds: string[] = [];
@@ -109,4 +109,4 @@ export const compareDistances = (input: {
         else bands.push({ startKm: distanceKm, endKm: distanceKm, candidateIds: [...candidateIds] });
     }
     return { candidates, incompleteCandidateIds, points, bands };
-};
+}

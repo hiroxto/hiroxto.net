@@ -105,6 +105,14 @@
                 "useSingleVarDeclarator": "error",
                 "noNestedTernary": "error"
             },
+            "nursery": {
+                "useConsistentFunctionStyle": {
+                    "level": "error",
+                    "options": {
+                        "style": "declaration"
+                    }
+                }
+            },
             "correctness": {
                 "noChildrenProp": "error",
                 "noConstantCondition": "error",

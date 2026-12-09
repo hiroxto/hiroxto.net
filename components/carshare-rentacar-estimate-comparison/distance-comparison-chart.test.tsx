@@ -9,19 +9,20 @@ const candidates: DistanceCandidate[] = [
     { id: 'a', label: 'A', service: 'rentalCar', usageFee: 100, allDistance: false, toyotaPlan: '12', toyotaHours: '' },
     { id: 'b', label: 'B', service: 'timesCar', usageFee: 102, allDistance: false, toyotaPlan: '12', toyotaHours: '' },
 ];
-const renderChart = (entries = candidates, gasolinePrice: number | string = 1) =>
-    render(
+function renderChart(entries = candidates, gasolinePrice: number | string = 1) {
+    return render(
         <MantineProvider env="test">
             <DistanceComparisonChart candidates={entries} gasolinePrice={gasolinePrice} fuelEfficiency={1} />
         </MantineProvider>,
     );
-const layoutSize = (element: HTMLElement) => {
+}
+function layoutSize(element: HTMLElement) {
     if (element.tagName === 'SPAN') {
         return { width: (element.textContent?.length || 1) * 7, height: 16 };
     }
     // 凡例が描画領域の高さを占有しないよう、ほかの要素より低くする。
     return { width: 640, height: element.classList.contains('recharts-legend-wrapper') ? 40 : 300 };
-};
+}
 
 describe('DistanceComparisonChart', () => {
     beforeEach(() => {

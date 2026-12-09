@@ -44,13 +44,17 @@ const stationOptions = stations.map((station) => ({
     label: `${station.name}｜${station.lineIds.map((lineId) => LINE_DEFINITIONS[lineId].name).join('・')}`,
     reading: STATION_READINGS[station.id],
 }));
-const matchesStation = (option: (typeof stationOptions)[number], query: string): boolean =>
-    option.label.toLowerCase().includes(query.trim().toLowerCase()) || option.reading.includes(query.trim());
+function matchesStation(option: (typeof stationOptions)[number], query: string): boolean {
+    return option.label.toLowerCase().includes(query.trim().toLowerCase()) || option.reading.includes(query.trim());
+}
 const filterStations: OptionsFilter = ({ search, limit }) =>
     stationOptions.filter((option) => matchesStation(option, search)).slice(0, limit);
-const stationLabel = (id: StationId | null): string =>
-    stationOptions.find((option) => option.value === id)?.label ?? '';
-const yen = (value: number): string => `${value.toLocaleString('ja-JP')}円`;
+function stationLabel(id: StationId | null): string {
+    return stationOptions.find((option) => option.value === id)?.label ?? '';
+}
+function yen(value: number): string {
+    return `${value.toLocaleString('ja-JP')}円`;
+}
 
 function PlannerResult({ preview }: { preview: NonNullable<ReturnType<typeof buildPlannerPreview>> }) {
     const { result, complete, fromStationId, toStationId } = preview;
