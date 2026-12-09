@@ -61,6 +61,7 @@
  * outsideTransferIdsとincludeInsideTransfersは、運賃計算用の最短距離に適用しない。
  */
 
+import type { z } from 'zod';
 import {
   CROSS_STATION_TRANSFERS,
   type LineId,
@@ -78,7 +79,7 @@ import {
   MAX_OUTSIDE_TRANSFER_COUNT,
   maximumOutsideTransferCountSchema,
   outsideTransferConditionsSchema,
-  searchBudgetSchema,
+  routeSearchOptionsSchema,
 } from '@/lib/tokyometro-transfer-search/validation';
 
 export { MAX_OUTSIDE_TRANSFER_COUNT } from '@/lib/tokyometro-transfer-search/validation';
@@ -470,19 +471,8 @@ const SEARCH_DEADLINE_CHECK_INTERVAL = 1_000;
 /** 一つの乗換回数について候補発見に使う訪問数の上限。 */
 const DISCOVERY_VISIT_LIMIT = 125_000;
 
-/** 改札外・改札内乗換の利用条件と検索全体の探索予算。省略した項目は既定値を使う。 */
-export type RouteSearchOptions = {
-  /** 改札外乗換を許可する地点のID。省略時は全地点を許可し、空配列や不正なIDはエラーにする。許可した地点の一部だけを使う経路も返す。 */
-  outsideTransferIds?: readonly StationId[];
-  /** 経路内で必ず改札外乗換する地点。既定は空配列。許可していない地点や回数上限を超える指定はエラーにする。 */
-  requiredOutsideTransferIds?: readonly StationId[];
-  /** 改札内乗換を候補に含めるか。既定はtrue。運賃計算には影響しない。 */
-  includeInsideTransfers?: boolean;
-  /** 検索全体で許可する訪問数。 */
-  visitLimit?: number;
-  /** 前処理を含む検索時間の目安。再帰呼び出しの開始時に定期的に確認する。 */
-  durationLimitMs?: number;
-};
+/** 改札外・改札内乗換の利用条件と検索全体の探索予算。省略した項目は既定値を使う。項目と検証はrouteSearchOptionsSchemaで定義する。 */
+export type RouteSearchOptions = z.input<typeof routeSearchOptionsSchema>;
 
 /** 指定回数が1以上かつ公開上限以下の整数かを判定する。 */
 export function isValidMaximumOutsideTransferCount(value: number): boolean {
@@ -529,14 +519,15 @@ export function searchRoutes(
     0,
   );
 
-  // 検索全体で許可する主探索の訪問数。
-  const visitLimit = options.visitLimit ?? SEARCH_VISIT_LIMIT;
-  // 前処理を含む検索時間の目安。単位はミリ秒。
-  const durationLimitMs = options.durationLimitMs ?? SEARCH_DURATION_LIMIT_MS;
-  const includeInsideTransfers = options.includeInsideTransfers ?? true;
-  if (!searchBudgetSchema.safeParse({ visitLimit, durationLimitMs }).success) {
-    throw new Error('探索予算は0以上の有限値で指定してください（訪問数は整数）');
+  const optionsValidation = routeSearchOptionsSchema.safeParse(options);
+  if (!optionsValidation.success) {
+    throw new Error(optionsValidation.error.issues[0].message);
   }
+  // 検索全体で許可する主探索の訪問数。
+  const visitLimit = optionsValidation.data.visitLimit ?? SEARCH_VISIT_LIMIT;
+  // 前処理を含む検索時間の目安。単位はミリ秒。
+  const durationLimitMs = optionsValidation.data.durationLimitMs ?? SEARCH_DURATION_LIMIT_MS;
+  const includeInsideTransfers = optionsValidation.data.includeInsideTransfers ?? true;
   // 検索全体の終了期限。performance.nowと同じ時刻基準。
   const searchDeadline = performance.now() + durationLimitMs;
   if (isSameStation(originStationId, destinationStationId)) {
