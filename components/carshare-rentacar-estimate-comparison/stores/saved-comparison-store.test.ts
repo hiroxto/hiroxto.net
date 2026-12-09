@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { ComparisonSnapshot } from '../types';
+import type { ComparisonSnapshot } from '@/components/carshare-rentacar-estimate-comparison/types';
 import { useSavedComparisonStore } from './saved-comparison-store';
 
 const comparison: ComparisonSnapshot = {

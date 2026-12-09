@@ -125,6 +125,17 @@
               }
             ]
           }
+        },
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "patterns": [
+              {
+                "group": ["../**"],
+                "message": "親ディレクトリのモジュールは @/ から始まるパスで import してください"
+              }
+            ]
+          }
         }
       },
       "nursery": {
