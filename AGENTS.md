@@ -47,7 +47,6 @@
 
 ## コードの書き方
 
-- ファイル名は `site-page-frame.tsx` のような kebab-case、コンポーネント名は PascalCase、変数・関数名は camelCase とする。
 - import にはルートを指すエイリアス `@/` を使う。
 
 ## 仕様コメントと実装を一致させる

@@ -104,7 +104,28 @@
       "style": {
         "useSingleVarDeclarator": "error",
         "noNestedTernary": "error",
-        "noDefaultExport": "error"
+        "noDefaultExport": "error",
+        "useFilenamingConvention": {
+          "level": "error",
+          "options": {
+            "filenameCases": ["kebab-case"]
+          }
+        },
+        "useNamingConvention": {
+          "level": "error",
+          "options": {
+            "strictCase": false,
+            "conventions": [
+              {
+                "selector": {
+                  "kind": "objectLiteralProperty"
+                },
+                "match": "(?:__)?(.+)",
+                "formats": ["camelCase", "CONSTANT_CASE"]
+              }
+            ]
+          }
+        }
       },
       "nursery": {
         "useConsistentFunctionStyle": {
