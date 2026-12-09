@@ -47,8 +47,6 @@
 
 ## コードの書き方
 
-- named export を優先する。Next.js のページやレイアウトなど、フレームワークが求める箇所では default export を使う。
-- ファイル名は `site-page-frame.tsx` のような kebab-case、コンポーネント名は PascalCase、変数・関数名は camelCase とする。
 
 ## 仕様コメントと実装を一致させる
 
@@ -58,12 +56,6 @@
 - 条件、入出力、制約、処理手順が変わる場合は、実装と併せて仕様コメントも更新する。
 - 仕様が不明な場合は依頼者へ確認する。実装から推測して仕様コメントを書き換えない。
 - 完了前に仕様コメント・実装・関連テストの整合を確認する。完了報告には、更新箇所または更新不要と判断した理由を書く。
-
-## 生成ファイルは生成元から更新する
-
-- `lib/train-number/gen/*.ts` は直接編集しない。
-- `lib/train-number/content/*.md` を更新したら、`npm run generate:train-number-content` で再生成する。
-- 生成結果の差分は `npm run check:train-number-content` で確認する。
 
 <!-- BEGIN:nextjs-agent-rules -->
 

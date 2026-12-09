@@ -15,7 +15,7 @@
     "format": "biome format .",
     "format:fix": "biome format --write .",
     "generate:train-number-content": "node ./scripts/generate-train-number-content.ts",
-    "check:train-number-content": "npm run generate:train-number-content && git diff --exit-code -- lib/train-number/gen/*.ts",
+    "check:train-number-content": "node ./scripts/generate-train-number-content.ts --check",
     "deploy": "opennextjs-cloudflare deploy",
     "build:cf": "opennextjs-cloudflare build && opennextjs-cloudflare populateCache local"
   },

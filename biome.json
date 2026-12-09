@@ -104,6 +104,28 @@
       "style": {
         "useSingleVarDeclarator": "error",
         "noNestedTernary": "error",
+        "noDefaultExport": "error",
+        "useFilenamingConvention": {
+          "level": "error",
+          "options": {
+            "filenameCases": ["kebab-case"]
+          }
+        },
+        "useNamingConvention": {
+          "level": "error",
+          "options": {
+            "strictCase": false,
+            "conventions": [
+              {
+                "selector": {
+                  "kind": "objectLiteralProperty"
+                },
+                "match": "(?:__)?(.+)",
+                "formats": ["camelCase", "CONSTANT_CASE"]
+              }
+            ]
+          }
+        },
         "noRestrictedImports": {
           "level": "error",
           "options": {
@@ -232,6 +254,18 @@
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["app/**", "*.config.ts", "*.config.mjs"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDefaultExport": "off"
+          }
+        }
+      }
+    }
+  ],
   "markdown": {
     "formatter": {
       "enabled": false

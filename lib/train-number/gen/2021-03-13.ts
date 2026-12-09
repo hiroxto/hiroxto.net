@@ -1,4 +1,4 @@
-// This file is generated from 2021-03-13.md. Do not edit directly.
+// This file is generated from 2021-03-13.md by `npm run generate:train-number-content`. Do not edit directly.
 export const content = `${[
   "- [入出場](#入出場)",
   "- [車輪削正](#車輪削正)",
