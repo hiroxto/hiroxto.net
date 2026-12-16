@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "main": ".open-next/worker.js",
+  "main": "vinext/server/fetch-handler",
   "name": "hiroxto-net-v2",
   "compatibility_date": "2026-06-16",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -22,15 +22,13 @@
     }
   ],
   "assets": {
-    "directory": ".open-next/assets",
-    "binding": "ASSETS"
+    "directory": "dist/client",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    // キャッシュの元ファイルは、直接配信されないように Worker を経由させる。
+    "run_worker_first": ["/_vinext/static-cache/*"]
   },
-  "services": [
-    {
-      "binding": "WORKER_SELF_REFERENCE",
-      "service": "hiroxto-net-v2"
-    }
-  ],
   "previews": {
     "observability": {
       "enabled": true,
