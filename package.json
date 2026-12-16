@@ -17,8 +17,7 @@
     "verify": "npm run lint:fix && npm run format:fix && npm run check && npm run test",
     "generate:train-number-content": "node ./scripts/generate-train-number-content.ts",
     "check:train-number-content": "node ./scripts/generate-train-number-content.ts --check",
-    "deploy": "vinext-cloudflare deploy",
-    "build:cf": "npm run build"
+    "deploy": "vinext-cloudflare deploy"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.3.13",
