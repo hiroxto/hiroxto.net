@@ -8,7 +8,7 @@ Code of hiroxto.net
 Cloudflare Workers 向けのビルドと配信を確認する場合は、次の順に実行する。
 
 ```sh
-npm run build:cf
+npm run build
 npm run preview
 ```
 
