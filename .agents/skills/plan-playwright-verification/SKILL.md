@@ -23,7 +23,7 @@ description: 変更後や PR 作成後に Playwright による動作確認の要
 
 ## 2. 確認の要否と画面サイズを決める
 
-Cloudflare Workers 環境でのビルド・実行に影響する変更は、PR 作成後に Preview URL を使った Playwright の動作確認を必須とする。Wrangler・vinext の設定や Workers 上のサーバー処理などが対象となる。ローカルで確認済みでも、この確認は省略しない。PR 作成前は確認を計画し、作成後に実行する。
+Cloudflare Workers 環境でのビルド・実行に影響する変更は、PR 作成後に Preview URL を使った Playwright の動作確認を必須とする。`cloudflare.config.ts`・vinext の設定や Workers 上のサーバー処理などが対象となる。ローカルで確認済みでも、この確認は省略しない。PR 作成前は確認を計画し、作成後に実行する。
 
 Workers 環境でのビルド・実行に影響する場合は、次の表で「不要」に当てはまっても確認する。表示にも影響する場合は PC とスマートフォンの両方を確認し、それ以外は PC で確認する。
 

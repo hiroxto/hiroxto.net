@@ -170,7 +170,7 @@ jobs:
           fail-on-cache-miss: true
 
       - name: Run build
-        run: npm run build:cf
+        run: npm run build
 
   check-generated-content:
     needs: install

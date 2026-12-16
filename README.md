@@ -8,7 +8,7 @@ Code of hiroxto.net
 Cloudflare Workers 向けのビルドと配信を確認する場合は、次の順に実行する。
 
 ```sh
-npm run build:cf
+npm run build
 npm run preview
 ```
 
@@ -31,6 +31,9 @@ OG URL とサイトマップの URL は、ローカル・プレビュー環境�
 - 読み取り専用で、ISR や `revalidatePath` などの再検証には対応しない。コンテンツの更新には再ビルドとデプロイが必要。
 - 保存するのはページ単位の応答だけで、`'use cache'` などのデータキャッシュには対応しない。使う場合は、`vite.config.ts` の `cache.data` に保存先を設定する必要がある。
 
-キャッシュは `npm run build:cf` の中で `dist/client/_vinext/static-cache` に配置する。
-同時に `dist/server/wrangler.json` が生成され、`wrangler deploy` と `wrangler preview` は `wrangler.jsonc` の代わりにこのファイルを読み込む。
-このため、Workers Builds のビルドコマンドは `npm run build:cf` にする必要がある。ビルドせずにデプロイするとエラーになる。
+キャッシュは、Worker のコードや静的ファイルと一緒に、ビルド時に `.cloudflare/output` に生成される。
+デプロイには本番用、Preview にはプレビュー用のビルド結果が必要で、どちらも次のデプロイ用のコマンドの中でビルドされる。
+このため、Workers Builds のビルドコマンドは空にし、ほかのコマンドは次のように設定する。
+
+- デプロイコマンド: `npm run deploy`
+- プレビューコマンド: `npx vinext-cloudflare previews deploy`
