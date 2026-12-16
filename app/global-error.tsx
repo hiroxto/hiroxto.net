@@ -1,6 +1,6 @@
 'use client';
 
-import '@mantine/core/styles.css';
+// Mantine の CSS は app/layout.tsx で読み込む。ここで CSS を import すると、vinext では layout の CSS が画面ごとの CSS より後に適用され、ボタンの余白などが崩れる。Issue: https://github.com/cloudflare/vinext/issues/5051
 import { MantineProvider, Stack, Text, Title } from '@mantine/core';
 import { InternalLink } from '@/components/common/internal-link';
 import { SitePageFrame } from '@/components/common/site-page-frame';
