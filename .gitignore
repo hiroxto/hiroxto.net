@@ -139,6 +139,7 @@ dist
 
 next-env.d.ts
 .open-next
+.vinext/
 
 .playwright-cli/
 .wrangler/
