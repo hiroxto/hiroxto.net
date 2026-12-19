@@ -1,7 +1,7 @@
-import { z } from 'zod';
 import type { StationId } from '@/lib/tokyometro-core/data';
 import { isSameStation, stationIdSchema } from '@/lib/tokyometro-core/stations';
 import { outsideTransferIdSchema, outsideTransferIdsSchema } from '@/lib/tokyometro-transfer-search/outside-transfers';
+import { z } from '@/lib/zod';
 
 /** 利用者が指定できる改札外乗換回数の上限。 */
 export const MAX_OUTSIDE_TRANSFER_COUNT = 14;
