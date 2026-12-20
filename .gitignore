@@ -144,5 +144,3 @@ next-env.d.ts
 .playwright-cli/
 .cloudflare/
 .wrangler/
-
-/.codex/hooks.json
