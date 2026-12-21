@@ -19,7 +19,7 @@
  * 距離はすべて0.1km単位の整数で扱い、徒歩乗換の距離は加算しない。
  *
  * 1. 共通路線網・区間列挙（lib/tokyometro-core）を使い、探索用の集合を作る。
- *    訪問済みの駅は、駅の添字を引く型付き配列で管理する。乗車区間や乗換で進むときに立て、戻るときに消す。
+ *    訪問済みの駅は、駅のインデックスを引く型付き配列で管理する。乗車区間や乗換で進むときに立て、戻るときに消す。
  *    改札外乗換地点は同駅なら駅ごと、異駅名なら接続定義ごとに1ビットを割り当てる。
  *    改札外乗換地点にはnumberのビット演算を使うため、地点数を30以下に制限する。
  * 2. 選択した改札外乗換地点から、発駅か着駅を含む地点を除外する。
@@ -96,15 +96,15 @@ export type RouteSearchResult = {
   outsideTransferUpperBound: number;
 };
 
-/** 駅IDから0始まりの添字を引く対応表。訪問済み駅と到達判定の作業配列の添字に使う。 */
+/** 駅IDから0始まりのインデックスを引く対応表。訪問済み駅と到達判定の作業配列のインデックスに使う。 */
 const stationIndexes = new Map(stationIds.map((stationId, index) => [stationId, index]));
 
-/** 駅IDに対応する添字を返す。未登録の駅IDはエラーにする。 */
+/** 駅IDに対応するインデックスを返す。未登録の駅IDはエラーにする。 */
 function getStationIndex(stationId: StationId): number {
   const index = stationIndexes.get(stationId);
 
   if (index == null) {
-    throw new Error(`駅の添字が見つかりません: ${stationId}`);
+    throw new Error(`駅のインデックスが見つかりません: ${stationId}`);
   }
 
   return index;
@@ -116,7 +116,7 @@ type OutsideOpportunity = {
   stationIds: readonly StationId[];
 };
 
-/** 改札外乗換地点の一覧。配列の添字をビット位置として使う。 */
+/** 改札外乗換地点の一覧。配列のインデックスをビット位置として使う。 */
 const outsideOpportunities: OutsideOpportunity[] = [];
 /** 同駅の複数の路線ペアを、駅ごとに一つの改札外乗換地点へまとめる対応表。 */
 const sameStationOutsideOpportunityIds = new Map<StationId, number>();
@@ -124,7 +124,7 @@ const sameStationOutsideOpportunityIds = new Map<StationId, number>();
 const sameStationOutsideOpportunityBits = new Map<string, number>();
 
 for (const [stationId, firstLineId, secondLineId] of SAME_STATION_OUTSIDE_TRANSFERS) {
-  // 改札外乗換地点の添字。ビット位置として使う。
+  // 改札外乗換地点のインデックス。ビット位置として使う。
   let opportunityId = sameStationOutsideOpportunityIds.get(stationId);
 
   if (opportunityId == null) {
@@ -147,7 +147,7 @@ for (const connection of CROSS_STATION_TRANSFERS) {
     continue;
   }
 
-  // 改札外乗換地点の添字。ビット位置として使う。
+  // 改札外乗換地点のインデックス。ビット位置として使う。
   const opportunityId = outsideOpportunities.length;
   outsideOpportunities.push({ stationIds: [connection.fromStationId, connection.toStationId] });
   for (const [fromLineId, toLineId] of connection.linePairs) {
@@ -250,7 +250,7 @@ const RIDE_EDGE = 0;
 const INSIDE_TRANSFER_EDGE = -1;
 
 /**
- * 到達判定用の隣接駅。駅iの隣接駅の添字はphysicalNeighborIndexes[physicalNeighborOffsets[i]]から次の駅の開始位置の手前まで並ぶ。
+ * 到達判定用の隣接駅。駅iの隣接駅のインデックスはphysicalNeighborIndexes[physicalNeighborOffsets[i]]から次の駅の開始位置の手前まで並ぶ。
  * physicalNeighborEdgeTypesは同じ位置の辺の種別で、異駅名間の改札外乗換でだけ移動できる辺には改札外乗換地点のビットを持つ。
  */
 const physicalNeighborOffsets = new Int32Array(stationIds.length + 1);
@@ -290,7 +290,7 @@ for (const [index, stationId] of stationIds.entries()) {
   physicalNeighborOffsets[index + 1] = offset;
 }
 
-/** 各改札外乗換地点に属する駅の添字。添字は乗換地点のビット位置に対応する。 */
+/** 各改札外乗換地点に属する駅のインデックス。配列のインデックスは乗換地点のビット位置に対応する。 */
 const outsideOpportunityStationIndexes = outsideOpportunities.map(({ stationIds }) => stationIds.map(getStationIndex));
 /** 到達判定で発見済みの駅に、判定ごとの番号を記録する作業配列。 */
 const reachSeenStamps = new Uint32Array(stationIds.length);
@@ -492,7 +492,7 @@ function buildRouteResult(
 
 /** 同一路線で乗車し続け、乗換駅または着駅で終わる探索用区間。 */
 type MacroSegment = RideSegment & {
-  /** 開始駅を除き、終点を含む区間内の通過駅の添字。 */
+  /** 開始駅を除き、終点を含む区間内の通過駅のインデックス。 */
   stationIndexes: readonly number[];
   /** 開始駅を除く通過駅に関係する改札外乗換地点の集合。 */
   outsideOpportunityMask: number;
@@ -730,7 +730,7 @@ export function searchRoutes(
 
         // 現在の経路に含む乗車区間。再帰から戻る際に末尾を取り除く。
         const segmentStack: MacroSegment[] = [];
-        // 各乗車区間の直後の乗換。segmentStackの添字と対応する。
+        // 各乗車区間の直後の乗換。segmentStackのインデックスと対応する。
         const transferStack: MacroTransfer[] = [];
 
         /**
@@ -872,7 +872,7 @@ export function searchRoutes(
                 // 異駅名間の乗換として駅IDが変わるか。
                 const changesStation = transfer.step.toStationId !== transfer.step.fromStationId;
 
-                // 異駅名乗換の乗換先の駅の添字。同駅の乗換ならnull。
+                // 異駅名乗換の乗換先の駅のインデックス。同駅の乗換ならnull。
                 const transferStationIndex = changesStation ? getStationIndex(transfer.step.toStationId) : null;
                 if (transferStationIndex != null) {
                   if (visitedStations[transferStationIndex] !== 0) continue;
