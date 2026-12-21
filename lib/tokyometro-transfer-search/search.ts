@@ -19,7 +19,7 @@
  * 距離はすべて0.1km単位の整数で扱い、徒歩乗換の距離は加算しない。
  *
  * 1. 共通路線網・区間列挙（lib/tokyometro-core）を使い、探索用の集合を作る。
- *    訪問済みの駅はbigintのビットマスク（各ビットが1駅を表す集合）で管理する。
+ *    訪問済みの駅は、駅の添字を引く型付き配列で管理する。乗車区間や乗換で進むときに立て、戻るときに消す。
  *    改札外乗換地点は同駅なら駅ごと、異駅名なら接続定義ごとに1ビットを割り当てる。
  *    改札外乗換地点にはnumberのビット演算を使うため、地点数を30以下に制限する。
  * 2. 選択した改札外乗換地点から、発駅か着駅を含む地点を除外する。
@@ -94,19 +94,18 @@ export type RouteSearchResult = {
   outsideTransferUpperBound: number;
 };
 
-/** 各駅に割り当てたbigintの1ビット。駅数が32以上でも訪問履歴を保持する。 */
-const stationBits = new Map(stationIds.map((stationId, index) => [stationId, BigInt(1) << BigInt(index)]));
+/** 駅IDから0始まりの添字を引く対応表。訪問済み駅と到達判定の作業配列の添字に使う。 */
+const stationIndexes = new Map(stationIds.map((stationId, index) => [stationId, index]));
 
-/** 駅IDに対応するビットを返す。未登録の駅IDはエラーにする。 */
-function getStationBit(stationId: StationId): bigint {
-  // 対象駅に割り当てた1ビット。
-  const bit = stationBits.get(stationId);
+/** 駅IDに対応する添字を返す。未登録の駅IDはエラーにする。 */
+function getStationIndex(stationId: StationId): number {
+  const index = stationIndexes.get(stationId);
 
-  if (bit == null) {
-    throw new Error(`駅のビット値が見つかりません: ${stationId}`);
+  if (index == null) {
+    throw new Error(`駅の添字が見つかりません: ${stationId}`);
   }
 
-  return bit;
+  return index;
 }
 
 /** 改札外乗換1回に対応する地点。同駅なら1駅、異駅名なら接続する2駅を持つ。 */
@@ -243,53 +242,82 @@ function getOutsideOpportunityMaskBetweenEndpoints(
   return mask;
 }
 
-/** 到達判定用の隣接駅一覧。駅のビットをあらかじめ保持して探索中の参照を減らす。 */
-const physicalNeighbors = new Map(
-  [...physicalStationGraph].map(([stationId, neighbors]) => [
-    stationId,
-    [...neighbors].map((id) => ({ id, bit: getStationBit(id) })),
-  ]),
+/** 到達判定用の隣接駅。駅iの隣接駅の添字はphysicalNeighborIndexes[physicalNeighborOffsets[i]]から次の駅の開始位置の手前まで並ぶ。 */
+const physicalNeighborOffsets = new Int32Array(stationIds.length + 1);
+const physicalNeighborIndexes = new Int32Array(
+  stationIds.reduce((total, stationId) => total + (physicalStationGraph.get(stationId)?.size ?? 0), 0),
 );
-/** 各改札外乗換地点に属する駅の集合。添字は乗換地点のビット位置に対応する。 */
-const outsideOpportunityStationMasks = outsideOpportunities.map(({ stationIds }) =>
-  stationIds.reduce((mask, id) => mask | getStationBit(id), BigInt(0)),
-);
+
+for (const [index, stationId] of stationIds.entries()) {
+  let offset = physicalNeighborOffsets[index];
+  for (const neighborId of physicalStationGraph.get(stationId) ?? []) {
+    physicalNeighborIndexes[offset] = getStationIndex(neighborId);
+    offset += 1;
+  }
+  physicalNeighborOffsets[index + 1] = offset;
+}
+
+/** 各改札外乗換地点に属する駅の添字。添字は乗換地点のビット位置に対応する。 */
+const outsideOpportunityStationIndexes = outsideOpportunities.map(({ stationIds }) => stationIds.map(getStationIndex));
+/** 到達判定で発見済みの駅に、判定ごとの番号を記録する作業配列。 */
+const reachSeenStamps = new Uint32Array(stationIds.length);
+/** 到達判定で到達を確認する駅に、判定ごとの番号を記録する作業配列。 */
+const reachTargetStamps = new Uint32Array(stationIds.length);
+/** 到達判定で隣接駅を確認する駅のスタック。各駅は高々1回積む。 */
+const reachStack = new Int32Array(stationIds.length);
+/** 到達判定ごとに増やす番号。作業配列を毎回初期化せずに使う。 */
+let reachStamp = 0;
 
 /**
  * 訪問済み駅への再進入を禁止したグラフで、着駅と未使用の必須乗換地点の全駅への到達可否を調べる。
  * 現在駅からの出発は許可する。路線や通過順を考慮しないため、到達できることは経路が存在するための必要条件となる。
  */
 function canReachRequiredStations(
-  stationId: StationId,
-  destinationStationId: StationId,
-  visitedStationMask: bigint,
+  stationIndex: number,
+  destinationIndex: number,
+  visitedStations: Uint8Array,
   requiredOutsideMask: number,
 ): boolean {
-  // 再出発を許可する現在駅のビット。
-  const currentBit = getStationBit(stationId);
-  // 到達確認が残る着駅と必須乗換地点の駅。発見するたびにビットを消す。
-  let requiredStationMask = getStationBit(destinationStationId);
-  for (let index = 0; index < outsideOpportunityStationMasks.length; index += 1) {
-    if ((requiredOutsideMask & (1 << index)) !== 0) requiredStationMask |= outsideOpportunityStationMasks[index];
+  if (reachStamp === 0xffffffff) {
+    reachSeenStamps.fill(0);
+    reachTargetStamps.fill(0);
+    reachStamp = 0;
   }
-  if ((requiredStationMask & (visitedStationMask & ~currentBit)) !== BigInt(0)) return false;
-  // 進入を禁止する訪問済み駅と、この到達判定で発見済みの駅の集合。
-  let seen = visitedStationMask;
-  requiredStationMask &= ~currentBit;
-  // 到達判定で隣接駅を確認するためのスタック。
-  const pending = [stationId];
-  while (pending.length > 0 && requiredStationMask !== BigInt(0)) {
-    // 到達判定で隣接駅を調べる現在駅。
-    const current = pending.pop();
-    if (current == null) break;
-    for (const neighbor of physicalNeighbors.get(current) ?? []) {
-      if ((seen & neighbor.bit) !== BigInt(0)) continue;
-      seen |= neighbor.bit;
-      requiredStationMask &= ~neighbor.bit;
-      pending.push(neighbor.id);
+  reachStamp += 1;
+  const stamp = reachStamp;
+  // 到達を確認する駅のうち、未発見の駅の数。
+  let remainingCount = 0;
+
+  if (destinationIndex !== stationIndex) {
+    reachTargetStamps[destinationIndex] = stamp;
+    remainingCount += 1;
+  }
+  for (let opportunityId = 0; opportunityId < outsideOpportunityStationIndexes.length; opportunityId += 1) {
+    if ((requiredOutsideMask & (1 << opportunityId)) === 0) continue;
+    for (const index of outsideOpportunityStationIndexes[opportunityId]) {
+      if (index === stationIndex || reachTargetStamps[index] === stamp) continue;
+      if (visitedStations[index] !== 0) return false;
+      reachTargetStamps[index] = stamp;
+      remainingCount += 1;
     }
   }
-  return requiredStationMask === BigInt(0);
+
+  reachSeenStamps[stationIndex] = stamp;
+  reachStack[0] = stationIndex;
+  let stackSize = 1;
+  while (stackSize > 0 && remainingCount > 0) {
+    stackSize -= 1;
+    const current = reachStack[stackSize];
+    for (let offset = physicalNeighborOffsets[current]; offset < physicalNeighborOffsets[current + 1]; offset += 1) {
+      const neighbor = physicalNeighborIndexes[offset];
+      if (visitedStations[neighbor] !== 0 || reachSeenStamps[neighbor] === stamp) continue;
+      reachSeenStamps[neighbor] = stamp;
+      if (reachTargetStamps[neighbor] === stamp) remainingCount -= 1;
+      reachStack[stackSize] = neighbor;
+      stackSize += 1;
+    }
+  }
+  return remainingCount === 0;
 }
 
 /** 乗車記録を乗換の位置で区切り、連続する乗車の距離を合算して表示用の区間を作る。 */
@@ -376,8 +404,8 @@ function buildRouteResult(
 
 /** 同一路線で乗車し続け、乗換駅または着駅で終わる探索用区間。 */
 type MacroSegment = RideSegment & {
-  /** 開始駅を除き、終点を含む区間内の通過駅の集合。 */
-  stationMask: bigint;
+  /** 開始駅を除き、終点を含む区間内の通過駅の添字。 */
+  stationIndexes: readonly number[];
   /** 開始駅を除く通過駅に関係する改札外乗換地点の集合。 */
   outsideOpportunityMask: number;
 };
@@ -424,7 +452,7 @@ function getMacroSegments(fromStationId: StationId, lineId: LineId, destinationS
   if (cached != null) return cached;
   const segments = getRideSegments(fromStationId, lineId, destinationStationId).map((segment) => ({
     ...segment,
-    stationMask: segment.rideSteps.reduce((mask, step) => mask | getStationBit(step.toStationId), BigInt(0)),
+    stationIndexes: segment.rideSteps.map((step) => getStationIndex(step.toStationId)),
     outsideOpportunityMask: segment.rideSteps.reduce(
       (mask, step) => mask | (outsideOpportunityMaskByStation.get(step.toStationId) ?? 0),
       0,
@@ -534,6 +562,8 @@ export function searchRoutes(
     return { routes: [], truncated: false, outsideTransferUpperBound: 0 };
   }
 
+  const originIndex = getStationIndex(originStationId);
+  const destinationIndex = getStationIndex(destinationStationId);
   // 発駅から全駅への最短運賃計算距離。候補間で共用する。
   const shortestDistances = getShortestFareDistances(originStationId);
   // 各駅から着駅への実距離の下限。双方向グラフのため着駅を起点に計算する。
@@ -563,6 +593,8 @@ export function searchRoutes(
   // 回数ごとに候補と探索位置を保存し、予算追加時に続行する。
   function createTargetSearch(targetOutsideCount: number) {
     const results: RouteResult[] = [];
+    // この回数の探索で訪問済みの駅。回数ごとの探索は中断・再開が交互に起きるため、探索ごとに持つ。
+    const visitedStations = new Uint8Array(stationIds.length);
     let targetDeadline = 0;
     let remainingTargetVisitCount = 0;
     let remainingDeadlineCheckCount = 0;
@@ -612,14 +644,13 @@ export function searchRoutes(
 
         /**
          * 現在駅・路線から乗車区間と乗換を交互に選ぶ深さ優先探索。
-         * visitedStationMaskは発駅と乗換先を含む訪問済み駅、usedOutsideMaskは使用済みの必須地点。
+         * 呼出側は、発駅と乗換先を含む訪問済み駅をvisitedStationsに立ててから呼ぶ。usedOutsideMaskは使用済みの必須地点。
          * insideTransferCountとactualDistanceTenthsは現在までの改札内乗換数と実乗車距離。
          * 再帰呼び出しの開始時に訪問数を消費し、順位・到達可能性・再訪・必須地点の使用条件で枝を除く。
          */
         function* visit(
           stationId: StationId,
           lineId: LineId,
-          visitedStationMask: bigint,
           usedOutsideMask: number,
           insideTransferCount: number,
           actualDistanceTenths: number,
@@ -658,7 +689,14 @@ export function searchRoutes(
 
           // 今回の組合せのうち、まだ使用していない改札外乗換地点。
           const remainingRequiredMask = requiredOutsideMask & ~usedOutsideMask;
-          if (!canReachRequiredStations(stationId, destinationStationId, visitedStationMask, remainingRequiredMask)) {
+          if (
+            !canReachRequiredStations(
+              getStationIndex(stationId),
+              destinationIndex,
+              visitedStations,
+              remainingRequiredMask,
+            )
+          ) {
             return;
           }
           // 固定順序の候補を、未使用の必須地点を含むもの・含まないものの順に走査する。
@@ -668,7 +706,7 @@ export function searchRoutes(
               const touchedRequiredMask = segment.outsideOpportunityMask & remainingRequiredMask;
               if (
                 Number(touchedRequiredMask === 0) !== priority ||
-                (visitedStationMask & segment.stationMask) !== BigInt(0)
+                segment.stationIndexes.some((index) => visitedStations[index] !== 0)
               ) {
                 continue;
               }
@@ -678,8 +716,7 @@ export function searchRoutes(
                 continue;
               }
 
-              // 今回の乗車区間の通過駅を加えた訪問済み駅の集合。
-              const nextVisitedStationMask = visitedStationMask | segment.stationMask;
+              for (const index of segment.stationIndexes) visitedStations[index] = 1;
               // 今回の区間を加えた実乗車距離。単位は0.1km。
               const nextDistanceTenths = actualDistanceTenths + segment.distanceTenths;
               segmentStack.push(segment);
@@ -715,6 +752,7 @@ export function searchRoutes(
                   }
                 }
 
+                for (const index of segment.stationIndexes) visitedStations[index] = 0;
                 segmentStack.pop();
                 continue;
               }
@@ -742,34 +780,34 @@ export function searchRoutes(
                 // 異駅名間の乗換として駅IDが変わるか。
                 const changesStation = transfer.step.toStationId !== transfer.step.fromStationId;
 
-                if (
-                  changesStation &&
-                  (nextVisitedStationMask & getStationBit(transfer.step.toStationId)) !== BigInt(0)
-                ) {
-                  continue;
+                // 異駅名乗換の乗換先の駅の添字。同駅の乗換ならnull。
+                const transferStationIndex = changesStation ? getStationIndex(transfer.step.toStationId) : null;
+                if (transferStationIndex != null) {
+                  if (visitedStations[transferStationIndex] !== 0) continue;
+                  visitedStations[transferStationIndex] = 1;
                 }
-
-                // 乗換先の駅も加えた訪問済み駅の集合。同駅の乗換なら変化しない。
-                const afterTransferVisitedMask = nextVisitedStationMask | getStationBit(transfer.step.toStationId);
                 transferStack.push(transfer);
                 yield* visit(
                   transfer.step.toStationId,
                   transfer.step.toLineId,
-                  afterTransferVisitedMask,
                   usedOutsideMask | transfer.outsideOpportunityBit,
                   insideTransferCount + Number(!isOutside),
                   nextDistanceTenths,
                 );
                 transferStack.pop();
+                if (transferStationIndex != null) visitedStations[transferStationIndex] = 0;
               }
 
+              for (const index of segment.stationIndexes) visitedStations[index] = 0;
               segmentStack.pop();
             }
           }
         }
 
         for (const lineId of stationLineIds.get(originStationId) ?? []) {
-          yield* visit(originStationId, lineId, getStationBit(originStationId), 0, 0, 0);
+          visitedStations[originIndex] = 1;
+          yield* visit(originStationId, lineId, 0, 0, 0);
+          visitedStations[originIndex] = 0;
         }
       }
     }
