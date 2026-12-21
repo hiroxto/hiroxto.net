@@ -40,21 +40,15 @@ describe('searchRoutes', () => {
   it.each([
     ['honancho', 'kita-ayase'],
     ['kita-ayase', 'honancho'],
-  ] as const)(
-    '%sから%sは改札外乗換14回の既知の経路を発見する',
-    (from, to) => {
-      // レビューで確認した駅を再訪しない14回の経路は、両方向で利用できる。
-      // 時計を固定した探索は全件並列実行で10秒を超えるため、実時間の期限に余裕を持たせる。
-      const result = searchRoutes(from, to);
-      expect(result.routes.length).toBeGreaterThan(0);
-      expect(result.routes[0].outsideTransferCount).toBe(14);
-    },
-    30_000,
-  );
+  ] as const)('%sから%sは改札外乗換14回の既知の経路を発見する', (from, to) => {
+    // レビューで確認した駅を再訪しない14回の経路は、両方向で利用できる。
+    const result = searchRoutes(from, to);
+    expect(result.routes.length).toBeGreaterThan(0);
+    expect(result.routes[0].outsideTransferCount).toBe(14);
+  });
 
   it('桜田門から浅草は路線を再利用する改札外乗換14回の候補を返す', () => {
     // 改札外乗換14か所をすべて通る片道経路がある。
-    // 時計を固定した探索はCIで約16秒かかるため、実時間のテスト期限には余裕を持たせる。
     const { routes } = searchRoutes('sakuradamon', 'asakusa');
     const firstRouteLineIds = routes[0].legs.map((leg) => leg.lineId);
 
@@ -62,7 +56,7 @@ describe('searchRoutes', () => {
     expect(routes.length).toBeLessThanOrEqual(20);
     expect(routes.every((route) => route.outsideTransferCount === 14)).toBe(true);
     expect(new Set(firstRouteLineIds).size).toBeLessThan(firstRouteLineIds.length);
-  }, 30_000);
+  });
 
   it('最大改札外乗換回数を3回にすると改札外乗換3回の上位20経路を返す', () => {
     const { routes } = searchRoutes('sakuradamon', 'asakusa', 3);
@@ -135,7 +129,7 @@ describe('searchRoutes', () => {
   }, 10_000);
 
   it('時間予算を消費しても桜田門から浅草の上限4回で見つけた4回以上の候補を上限10回で保持する', () => {
-    // 模擬時計での5秒制限でも2回の探索は全件並列実行で20秒を超えるため、実時間の期限を別に確保する。
+    // 模擬時計での5秒制限でも2回の探索は全件並列実行で5秒近くかかるため、実時間の期限を別に確保する。
     let previousCount = 4;
     for (const maximum of [4, 10]) {
       let now = 0;
