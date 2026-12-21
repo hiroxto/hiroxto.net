@@ -28,14 +28,14 @@
  *    この到達判定は路線を区別しない必要条件であり、経路の存在を保証しない。
  *    探索する改札外乗換回数の上限は、残った地点数とmaximumOutsideTransferCountの小さい方とする。
  *    回数上限が未指定なら、残った地点数を使う。
- * 3. 改札外乗換1回から上限まで順に候補を探す。改札外乗換回数と同じ数の地点を選ぶ組合せのうち、
+ * 3. 改札外乗換回数ごとに候補を探す。改札外乗換回数と同じ数の地点を選ぶ組合せのうち、
  *    必須地点をすべて含むものを列挙する。組合せごとに、選んだ地点をすべて使う経路を深さ優先で探す。
  *    同一路線で乗り続ける区間は、乗換駅または着駅までをMacroSegmentにまとめて扱う。
  *    区間は生成時に実乗車距離・終点駅ID順で整列し、未使用の必須地点を含む区間から走査する。
  *    駅を再訪する経路、必須地点を乗換せずに通過する経路、残りの必須地点と着駅を再訪なしで通れない経路を探索から除く。
  *    通れるかの判定では、残りの必須駅が、訪問済み駅・現在駅・着駅を除いた駅グラフの同じ連結成分にあり、
  *    その成分が現在駅と着駅に乗車の辺で隣接することを必要条件とする。組合せ外の改札外乗換の徒歩接続は使わない。
- *    各回数の候補探索は最初の1件で中断し、それまでに見つけた最大回数の候補を保持する。
+ *    各回数の候補探索は最初の1件で中断する。初回探索は上限の回数から1回ずつ減らして行い、候補を見つけた回数で終える。
  * 4. 残り時間と訪問数を使い、見つかった候補より改札外乗換回数が多い経路を探す。
  *    候補の有無が未確定の回数について、中断した位置から探索を再開する。
  *    その後、発見済みの最大回数について探索を続け、上位20件を保持する。
@@ -928,14 +928,20 @@ export function searchRoutes(
   // 全14回の初回探索に時間の半分・訪問数の1/4までを配り、残りを続行に残す。
   const initialDurationMs = Math.max(0, searchDeadline - performance.now()) / (MAX_OUTSIDE_TRANSFER_COUNT * 2);
   const initialVisitLimit = Math.min(DISCOVERY_VISIT_LIMIT, Math.floor(visitLimit / (MAX_OUTSIDE_TRANSFER_COUNT * 4)));
-  for (const search of searches) {
+  // 最大回数は利用可能な地点数の付近になることが多いため、初回探索は多い回数から行う。
+  // 候補を見つけた回数より少ない回数は結果に影響しないため、そこで初回探索を終える。
+  for (let index = searches.length - 1; index >= 0; index -= 1) {
+    const search = searches[index];
     const targetStart = performance.now();
     search.run(
       Math.min(searchDeadline, targetStart + initialDurationMs),
       Math.min(remainingVisitCount, initialVisitLimit),
       true,
     );
-    if (search.results.length > 0) bestRoutes = search.results;
+    if (search.results.length > 0) {
+      bestRoutes = search.results;
+      break;
+    }
   }
   // 候補未発見の回数へ残り時間を均等に配り、中断位置から続行する。
   // 少ない回数から進め、発見済みの回数以下は以後の候補探索から除く。

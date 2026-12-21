@@ -171,6 +171,19 @@ describe('searchRoutes', () => {
     expect(result.outsideTransferUpperBound).toBe(14);
   }, 30_000);
 
+  it('処理の遅い環境でも千川から原木中山は改札外乗換14回の経路を初回探索で発見する', () => {
+    // 1000訪問ごとの時計を20ms進め、処理の遅い端末で時間予算が不足する状況を再現する。
+    // 少ない回数から初回探索すると、各回数の初回探索に時間を使い、14回の経路を見つける前に予算が尽きる。
+    let now = 0;
+    vi.mocked(performance.now).mockImplementation(() => {
+      now += 20;
+      return now;
+    });
+    const result = searchRoutes('senkawa', 'baraki-nakayama');
+    expect(result.routes[0]?.outsideTransferCount).toBe(14);
+    expect(result.outsideTransferUpperBound).toBe(14);
+  });
+
   it('最大改札外乗換回数を1回にしても改札内乗換は1回に制限しない', () => {
     const { routes } = searchRoutes('sakuradamon', 'asakusa', 1);
 
