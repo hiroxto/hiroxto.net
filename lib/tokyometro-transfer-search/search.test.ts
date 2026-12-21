@@ -234,6 +234,16 @@ describe('searchRoutes', () => {
     });
   });
 
+  it('霞ケ関から虎ノ門ヒルズは改札外乗換を含む経路がないと確定する', () => {
+    // 虎ノ門ヒルズへ乗車で入れる隣接駅は霞ケ関と神谷町だけで、神谷町側の日比谷線は中目黒で行き止まりになる。
+    // 発駅の霞ケ関を再訪せずに改札外乗換を挟む経路はない。到達判定で現在駅と着駅を経由できる駅として扱うと、10万訪問を使い切っても確定しない。
+    expect(searchRoutes('kasumigaseki', 'toranomon-hills', null, { visitLimit: 100_000 })).toEqual({
+      routes: [],
+      truncated: false,
+      outsideTransferUpperBound: 0,
+    });
+  });
+
   it('訪問予算が0の場合は候補未発見と未確定の上限を返す', () => {
     expect(searchRoutes('tokyo', 'asakusa', 1, { visitLimit: 0 })).toEqual({
       routes: [],

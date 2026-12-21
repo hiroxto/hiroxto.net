@@ -32,7 +32,9 @@
  *    必須地点をすべて含むものを列挙する。組合せごとに、選んだ地点をすべて使う経路を深さ優先で探す。
  *    同一路線で乗り続ける区間は、乗換駅または着駅までをMacroSegmentにまとめて扱う。
  *    区間は生成時に実乗車距離・終点駅ID順で整列し、未使用の必須地点を含む区間から走査する。
- *    駅を再訪する経路、必須地点を乗換せずに通過する経路、残りの必須地点に到達できない経路を探索から除く。
+ *    駅を再訪する経路、必須地点を乗換せずに通過する経路、残りの必須地点と着駅を再訪なしで通れない経路を探索から除く。
+ *    通れるかの判定では、残りの必須駅が、訪問済み駅・現在駅・着駅を除いた駅グラフの同じ連結成分にあり、
+ *    その成分が現在駅と着駅に乗車の辺で隣接することを必要条件とする。組合せ外の改札外乗換の徒歩接続は使わない。
  *    各回数の候補探索は最初の1件で中断し、それまでに見つけた最大回数の候補を保持する。
  * 4. 残り時間と訪問数を使い、見つかった候補より改札外乗換回数が多い経路を探す。
  *    候補の有無が未確定の回数について、中断した位置から探索を再開する。
@@ -242,16 +244,47 @@ function getOutsideOpportunityMaskBetweenEndpoints(
   return mask;
 }
 
-/** 到達判定用の隣接駅。駅iの隣接駅の添字はphysicalNeighborIndexes[physicalNeighborOffsets[i]]から次の駅の開始位置の手前まで並ぶ。 */
+/** 到達判定の辺の種別のうち、乗車で移動できる辺。改札外乗換地点のビットと区別するため0とする。 */
+const RIDE_EDGE = 0;
+/** 到達判定の辺の種別のうち、異駅名間の改札内乗換でだけ移動できる辺。 */
+const INSIDE_TRANSFER_EDGE = -1;
+
+/**
+ * 到達判定用の隣接駅。駅iの隣接駅の添字はphysicalNeighborIndexes[physicalNeighborOffsets[i]]から次の駅の開始位置の手前まで並ぶ。
+ * physicalNeighborEdgeTypesは同じ位置の辺の種別で、異駅名間の改札外乗換でだけ移動できる辺には改札外乗換地点のビットを持つ。
+ */
 const physicalNeighborOffsets = new Int32Array(stationIds.length + 1);
 const physicalNeighborIndexes = new Int32Array(
   stationIds.reduce((total, stationId) => total + (physicalStationGraph.get(stationId)?.size ?? 0), 0),
 );
+const physicalNeighborEdgeTypes = new Int32Array(physicalNeighborIndexes.length);
 
 for (const [index, stationId] of stationIds.entries()) {
   let offset = physicalNeighborOffsets[index];
   for (const neighborId of physicalStationGraph.get(stationId) ?? []) {
+    const edges = (graph.get(stationId) ?? []).filter((edge) => edge.stationId === neighborId);
     physicalNeighborIndexes[offset] = getStationIndex(neighborId);
+    if (edges.some((edge) => edge.kind === 'ride')) {
+      physicalNeighborEdgeTypes[offset] = RIDE_EDGE;
+    } else {
+      const edgeTypes = new Set(
+        edges.map((edge) => {
+          if (edge.kind !== 'transfer' || edge.type === 'inside') return INSIDE_TRANSFER_EDGE;
+          const opportunityBit = crossOutsideOpportunityBits.get(
+            `${stationId}:${edge.fromLineId}:${neighborId}:${edge.toLineId}`,
+          );
+          if (opportunityBit == null) {
+            throw new Error(`改札外乗換地点のビットが見つかりません: ${stationId}:${neighborId}`);
+          }
+          return opportunityBit;
+        }),
+      );
+      // 辺ごとに種別を1つだけ持つため、乗車の辺がない駅の組では、乗換の種別と改札外乗換地点が1つに定まる必要がある。
+      if (edgeTypes.size !== 1) {
+        throw new Error(`異駅名間に種別の異なる乗換があります: ${stationId}:${neighborId}`);
+      }
+      [physicalNeighborEdgeTypes[offset]] = edgeTypes;
+    }
     offset += 1;
   }
   physicalNeighborOffsets[index + 1] = offset;
@@ -269,14 +302,19 @@ const reachStack = new Int32Array(stationIds.length);
 let reachStamp = 0;
 
 /**
- * 訪問済み駅への再進入を禁止したグラフで、着駅と未使用の必須乗換地点の全駅への到達可否を調べる。
- * 現在駅からの出発は許可する。路線や通過順を考慮しないため、到達できることは経路が存在するための必要条件となる。
+ * 着駅と未使用の必須乗換地点の全駅を、現在駅から駅を再訪せずに通れるかの必要条件を調べる。
+ * 必須駅が残っていなければ、現在駅から乗車で出発し、乗車で着駅に入れるかを調べる。
+ * 必須駅が残っていれば、訪問済み駅・現在駅・着駅を除いたグラフで、必須駅がすべて同じ連結成分にあり、
+ * その成分が現在駅と着駅の両方に乗車の辺で隣接するかを調べる。現在駅と着駅は経路の途中で通れないため。
+ * 今回の組合せに含まれない改札外乗換と、無効にした改札内乗換の徒歩接続は通らない。
+ * 路線や通過順を考慮しないため、条件を満たすことは経路が存在するための必要条件にとどまる。
  */
 function canReachRequiredStations(
   stationIndex: number,
   destinationIndex: number,
   visitedStations: Uint8Array,
   requiredOutsideMask: number,
+  includeInsideTransfers: boolean,
 ): boolean {
   if (reachStamp === 0xffffffff) {
     reachSeenStamps.fill(0);
@@ -285,31 +323,81 @@ function canReachRequiredStations(
   }
   reachStamp += 1;
   const stamp = reachStamp;
-  // 到達を確認する駅のうち、未発見の駅の数。
+  // 到達を確認する必須駅のうち、未発見の駅の数。
   let remainingCount = 0;
+  // 連結成分の探索を始める必須駅。必須駅がなければ-1。
+  let startIndex = -1;
 
-  if (destinationIndex !== stationIndex) {
-    reachTargetStamps[destinationIndex] = stamp;
-    remainingCount += 1;
-  }
   for (let opportunityId = 0; opportunityId < outsideOpportunityStationIndexes.length; opportunityId += 1) {
     if ((requiredOutsideMask & (1 << opportunityId)) === 0) continue;
     for (const index of outsideOpportunityStationIndexes[opportunityId]) {
-      if (index === stationIndex || reachTargetStamps[index] === stamp) continue;
-      if (visitedStations[index] !== 0) return false;
+      // 訪問済みの駅では乗車区間を終えられないため、その駅を含む必須地点ではもう乗換できない。現在駅も訪問済みに含む。
+      if (index === stationIndex || visitedStations[index] !== 0) return false;
+      if (reachTargetStamps[index] === stamp) continue;
       reachTargetStamps[index] = stamp;
       remainingCount += 1;
+      startIndex = index;
     }
   }
 
-  reachSeenStamps[stationIndex] = stamp;
-  reachStack[0] = stationIndex;
+  if (startIndex === -1) {
+    // 必須駅がなければ、現在駅から着駅まで駅を再訪せずに移動できるかだけを調べる。
+    reachSeenStamps[stationIndex] = stamp;
+    reachStack[0] = stationIndex;
+    let stackSize = 1;
+    while (stackSize > 0) {
+      stackSize -= 1;
+      const current = reachStack[stackSize];
+      for (let offset = physicalNeighborOffsets[current]; offset < physicalNeighborOffsets[current + 1]; offset += 1) {
+        const neighbor = physicalNeighborIndexes[offset];
+        const edgeType = physicalNeighborEdgeTypes[offset];
+        if (
+          (edgeType === INSIDE_TRANSFER_EDGE && !includeInsideTransfers) ||
+          (edgeType > 0 && (requiredOutsideMask & edgeType) === 0)
+        ) {
+          continue;
+        }
+        if (neighbor === destinationIndex) {
+          if (edgeType === RIDE_EDGE) return true;
+          continue;
+        }
+        if (visitedStations[neighbor] !== 0 || reachSeenStamps[neighbor] === stamp) continue;
+        if (current === stationIndex && edgeType !== RIDE_EDGE) continue;
+        reachSeenStamps[neighbor] = stamp;
+        reachStack[stackSize] = neighbor;
+        stackSize += 1;
+      }
+    }
+    return false;
+  }
+
+  // 必須駅の連結成分が、現在駅・着駅と乗車の辺で隣接するか。
+  let touchesCurrent = false;
+  let touchesDestination = false;
+  reachSeenStamps[startIndex] = stamp;
+  remainingCount -= 1;
+  reachStack[0] = startIndex;
   let stackSize = 1;
-  while (stackSize > 0 && remainingCount > 0) {
+  while (stackSize > 0) {
     stackSize -= 1;
     const current = reachStack[stackSize];
     for (let offset = physicalNeighborOffsets[current]; offset < physicalNeighborOffsets[current + 1]; offset += 1) {
       const neighbor = physicalNeighborIndexes[offset];
+      const edgeType = physicalNeighborEdgeTypes[offset];
+      if (
+        (edgeType === INSIDE_TRANSFER_EDGE && !includeInsideTransfers) ||
+        (edgeType > 0 && (requiredOutsideMask & edgeType) === 0)
+      ) {
+        continue;
+      }
+      if (neighbor === stationIndex) {
+        if (edgeType === RIDE_EDGE) touchesCurrent = true;
+        continue;
+      }
+      if (neighbor === destinationIndex) {
+        if (edgeType === RIDE_EDGE) touchesDestination = true;
+        continue;
+      }
       if (visitedStations[neighbor] !== 0 || reachSeenStamps[neighbor] === stamp) continue;
       reachSeenStamps[neighbor] = stamp;
       if (reachTargetStamps[neighbor] === stamp) remainingCount -= 1;
@@ -317,7 +405,7 @@ function canReachRequiredStations(
       stackSize += 1;
     }
   }
-  return remainingCount === 0;
+  return remainingCount === 0 && touchesCurrent && touchesDestination;
 }
 
 /** 乗車記録を乗換の位置で区切り、連続する乗車の距離を合算して表示用の区間を作る。 */
@@ -695,6 +783,7 @@ export function searchRoutes(
               destinationIndex,
               visitedStations,
               remainingRequiredMask,
+              includeInsideTransfers,
             )
           ) {
             return;
