@@ -40,21 +40,15 @@ describe('searchRoutes', () => {
   it.each([
     ['honancho', 'kita-ayase'],
     ['kita-ayase', 'honancho'],
-  ] as const)(
-    '%sから%sは改札外乗換14回の既知の経路を発見する',
-    (from, to) => {
-      // レビューで確認した駅を再訪しない14回の経路は、両方向で利用できる。
-      // 時計を固定した探索は全件並列実行で10秒を超えるため、実時間の期限に余裕を持たせる。
-      const result = searchRoutes(from, to);
-      expect(result.routes.length).toBeGreaterThan(0);
-      expect(result.routes[0].outsideTransferCount).toBe(14);
-    },
-    30_000,
-  );
+  ] as const)('%sから%sは改札外乗換14回の既知の経路を発見する', (from, to) => {
+    // レビューで確認した駅を再訪しない14回の経路は、両方向で利用できる。
+    const result = searchRoutes(from, to);
+    expect(result.routes.length).toBeGreaterThan(0);
+    expect(result.routes[0].outsideTransferCount).toBe(14);
+  });
 
   it('桜田門から浅草は路線を再利用する改札外乗換14回の候補を返す', () => {
     // 改札外乗換14か所をすべて通る片道経路がある。
-    // 時計を固定した探索はCIで約16秒かかるため、実時間のテスト期限には余裕を持たせる。
     const { routes } = searchRoutes('sakuradamon', 'asakusa');
     const firstRouteLineIds = routes[0].legs.map((leg) => leg.lineId);
 
@@ -62,7 +56,7 @@ describe('searchRoutes', () => {
     expect(routes.length).toBeLessThanOrEqual(20);
     expect(routes.every((route) => route.outsideTransferCount === 14)).toBe(true);
     expect(new Set(firstRouteLineIds).size).toBeLessThan(firstRouteLineIds.length);
-  }, 30_000);
+  });
 
   it('最大改札外乗換回数を3回にすると改札外乗換3回の上位20経路を返す', () => {
     const { routes } = searchRoutes('sakuradamon', 'asakusa', 3);
@@ -135,7 +129,7 @@ describe('searchRoutes', () => {
   }, 10_000);
 
   it('時間予算を消費しても桜田門から浅草の上限4回で見つけた4回以上の候補を上限10回で保持する', () => {
-    // 模擬時計での5秒制限でも2回の探索は全件並列実行で20秒を超えるため、実時間の期限を別に確保する。
+    // 模擬時計での5秒制限でも2回の探索は全件並列実行で5秒近くかかるため、実時間の期限を別に確保する。
     let previousCount = 4;
     for (const maximum of [4, 10]) {
       let now = 0;
@@ -170,6 +164,19 @@ describe('searchRoutes', () => {
     expect(result.routes[0]?.outsideTransferCount).toBe(14);
     expect(result.outsideTransferUpperBound).toBe(14);
   }, 30_000);
+
+  it('処理の遅い環境でも千川から原木中山は改札外乗換14回の経路を初回探索で発見する', () => {
+    // 1000訪問ごとの時計を20ms進め、処理の遅い端末で時間予算が不足する状況を再現する。
+    // 少ない回数から初回探索すると、各回数の初回探索に時間を使い、14回の経路を見つける前に予算が尽きる。
+    let now = 0;
+    vi.mocked(performance.now).mockImplementation(() => {
+      now += 20;
+      return now;
+    });
+    const result = searchRoutes('senkawa', 'baraki-nakayama');
+    expect(result.routes[0]?.outsideTransferCount).toBe(14);
+    expect(result.outsideTransferUpperBound).toBe(14);
+  });
 
   it('最大改札外乗換回数を1回にしても改札内乗換は1回に制限しない', () => {
     const { routes } = searchRoutes('sakuradamon', 'asakusa', 1);
@@ -228,6 +235,16 @@ describe('searchRoutes', () => {
   it('出発駅を再訪しないと到達できない場合は経路を返さない', () => {
     // 北綾瀬へは綾瀬を経由する必要があるため、綾瀬発の片道経路では改札外乗換を挟めない。
     expect(searchRoutes('ayase', 'kita-ayase')).toEqual({
+      routes: [],
+      truncated: false,
+      outsideTransferUpperBound: 0,
+    });
+  });
+
+  it('霞ケ関から虎ノ門ヒルズは改札外乗換を含む経路がないと確定する', () => {
+    // 虎ノ門ヒルズへ乗車で入れる隣接駅は霞ケ関と神谷町だけで、神谷町側の日比谷線は中目黒で行き止まりになる。
+    // 発駅の霞ケ関を再訪せずに改札外乗換を挟む経路はない。到達判定で現在駅と着駅を経由できる駅として扱うと、10万訪問を使い切っても確定しない。
+    expect(searchRoutes('kasumigaseki', 'toranomon-hills', null, { visitLimit: 100_000 })).toEqual({
       routes: [],
       truncated: false,
       outsideTransferUpperBound: 0,
