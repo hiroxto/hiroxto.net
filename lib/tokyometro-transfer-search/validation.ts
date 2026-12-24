@@ -38,14 +38,10 @@ export const outsideTransferConditionsSchema = z
     }
   });
 
-const invalidSearchBudgetMessage = '探索予算は0以上の有限値で指定してください（訪問数は整数）';
-export const searchBudgetSchema = z.object({
-  visitLimit: z
-    .number({ error: invalidSearchBudgetMessage })
-    .int(invalidSearchBudgetMessage)
-    .nonnegative(invalidSearchBudgetMessage),
-  durationLimitMs: z.number({ error: invalidSearchBudgetMessage }).nonnegative(invalidSearchBudgetMessage),
-});
+const invalidSearchDurationMessage = '探索時間は0以上の有限値で指定してください';
+export const searchDurationLimitSchema = z
+  .number({ error: invalidSearchDurationMessage })
+  .nonnegative(invalidSearchDurationMessage);
 
 /**
  * searchRoutesのoptions。RouteSearchOptionsはこのスキーマから導出するため、項目を追加するときは値の検証もここで定義する。
@@ -58,10 +54,8 @@ export const routeSearchOptionsSchema = z.object({
   requiredOutsideTransferIds: z.custom<readonly StationId[]>().optional(),
   /** 改札内乗換を候補に含めるか。既定はtrue。運賃計算には影響しない。 */
   includeInsideTransfers: z.boolean().optional(),
-  /** 検索全体で許可する訪問数。 */
-  visitLimit: searchBudgetSchema.shape.visitLimit.optional(),
-  /** 前処理を含む検索時間の目安。再帰呼び出しの開始時に定期的に確認する。 */
-  durationLimitMs: searchBudgetSchema.shape.durationLimitMs.optional(),
+  /** 前処理を含む検索時間の目安。単位はミリ秒。 */
+  durationLimitMs: searchDurationLimitSchema.optional(),
 });
 
 const invalidDurationMessage = '探索時間は正の整数で指定してください';

@@ -113,12 +113,44 @@ describe('小規模グラフの全経路との比較', () => {
     });
   });
 
-  it('候補の回数が上限に達した後の打ち切りでは最大回数が確定する', () => {
-    const result = searchRoutes('tokyo', 'asakusa', 1, { visitLimit: 5 });
+  it('経路を並べる途中で期限に達すると、列挙済みの上位の経路だけを返して最大回数を確定する', () => {
+    // 時刻を取得するたびに1ms進む時計で、候補が見つかる最短の探索時間を探す。
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => {
+      now += 1;
+      return now;
+    });
+    let durationLimitMs = 1;
+    let result = searchRoutes('tokyo', 'asakusa', 1, { durationLimitMs });
+    while (result.routes.length === 0 && durationLimitMs < 100) {
+      expect(result).toEqual({ routes: [], truncated: true, outsideTransferUpperBound: 1 });
+      durationLimitMs += 1;
+      result = searchRoutes('tokyo', 'asakusa', 1, { durationLimitMs });
+    }
+    clock.mockRestore();
+
     expect(result.truncated).toBe(true);
-    expect(result.routes.length).toBeGreaterThan(0);
     expect(result.outsideTransferUpperBound).toBe(1);
-    expect(result.routes[0].outsideTransferCount).toBe(1);
+    expect(result.routes.map((route) => route.actualDistanceTenths)).toEqual([32]);
+  });
+
+  it('最後の経路を並べ終えた後に期限に達した場合は、順位を確定した結果として返す', () => {
+    // 時刻を取得するたびに1ms進む時計で、4経路がそろう最短の探索時間を探す。
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => {
+      now += 1;
+      return now;
+    });
+    let durationLimitMs = 1;
+    let result = searchRoutes('tokyo', 'asakusa', 1, { durationLimitMs });
+    while (result.routes.length < 4 && durationLimitMs < 200) {
+      durationLimitMs += 1;
+      result = searchRoutes('tokyo', 'asakusa', 1, { durationLimitMs });
+    }
+    clock.mockRestore();
+
+    expect(result.routes).toHaveLength(4);
+    expect(result.truncated).toBe(false);
   });
 
   it('未指定検索では手で列挙した2回の2経路を返し、発駅へ戻る経路を含めない', () => {
@@ -177,8 +209,10 @@ describe('必須改札外乗換を満たす探索', () => {
       outsideTransferUpperBound: 0,
     });
   });
-  it.each([{ visitLimit: 0 }, { durationLimitMs: 0 }])('予算%sで未発見の場合は不存在とせず未確定を返す', (budget) => {
-    expect(searchRoutes('tokyo', 'asakusa', 1, { requiredOutsideTransferIds: ['otemachi'], ...budget })).toEqual({
+  it('探索時間が0で未発見の場合は不存在とせず未確定を返す', () => {
+    expect(
+      searchRoutes('tokyo', 'asakusa', 1, { requiredOutsideTransferIds: ['otemachi'], durationLimitMs: 0 }),
+    ).toEqual({
       routes: [],
       truncated: true,
       outsideTransferUpperBound: 1,

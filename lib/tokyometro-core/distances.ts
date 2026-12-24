@@ -1,6 +1,6 @@
 /**
  * 最短距離計算の共通仕様。
- * 距離は0.1km単位の整数とし、実乗車距離と運賃計算距離を別々に計算・保存する。
+ * 距離は0.1km単位の整数とし、運賃計算距離を計算・保存する。
  * 異駅名の徒歩乗換は距離0とし、同一駅として扱う駅間の距離は0のまま返す。
  * 乗換地点の選択条件、路線の接続制約、駅の再訪制限は適用しない。到達できない駅の距離はInfinityとする。
  * 起点ごとの結果はモジュール内で共有する。呼出側は返されたMapを変更しない。
@@ -24,8 +24,6 @@ const fareCalculationDistanceOverrides = new Map(
   ]),
 );
 
-/** 起点ごとの最短実距離を保存する。主探索の距離下限に使う。 */
-const actualShortestDistanceCache = new Map<StationId, Map<StationId, number>>();
 /** 起点ごとの最短運賃計算距離を保存する。運賃表示に使う。 */
 const fareShortestDistanceCache = new Map<StationId, Map<StationId, number>>();
 
@@ -64,18 +62,6 @@ function calculateShortestDistances(
     }
   }
 
-  return distances;
-}
-
-/** 実乗車距離で求めた最短距離を返し、起点ごとに再利用する。徒歩距離は0。 */
-export function getShortestActualDistances(originStationId: StationId): Map<StationId, number> {
-  // 同じ条件で計算済みの値。存在すれば再計算を省く。
-  const cached = actualShortestDistanceCache.get(originStationId);
-  if (cached != null) return cached;
-
-  // 起点から各駅までの最短距離。単位は0.1km。
-  const distances = calculateShortestDistances(originStationId, (_fromStationId, edge) => edge.distanceTenths);
-  actualShortestDistanceCache.set(originStationId, distances);
   return distances;
 }
 
