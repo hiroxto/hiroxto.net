@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   maximumOutsideTransferCountSchema,
   parseTokyoMetroTransferSearchForm,
-  searchBudgetSchema,
+  searchDurationLimitSchema,
 } from '@/lib/tokyometro-transfer-search/validation';
 
 const validForm = {
@@ -18,22 +18,11 @@ describe('検索条件の検証', () => {
   it.each([0, 15, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])('最大改札外乗換回数 %s は拒否する', (value) => {
     expect(maximumOutsideTransferCountSchema.safeParse(value).success).toBe(false);
   });
-  it('探索予算は訪問数0と時間0を受け付ける', () => {
-    expect(searchBudgetSchema.safeParse({ visitLimit: 0, durationLimitMs: 0 }).success).toBe(true);
+  it.each([0, 0.5])('探索時間 %s は受け付ける', (value) => {
+    expect(searchDurationLimitSchema.safeParse(value).success).toBe(true);
   });
-  it('探索予算は安全な整数の訪問数と小数の時間を受け付ける', () => {
-    expect(searchBudgetSchema.safeParse({ visitLimit: Number.MAX_SAFE_INTEGER, durationLimitMs: 0.5 }).success).toBe(
-      true,
-    );
-  });
-  it.each([-1, 0.5, Number.MAX_SAFE_INTEGER + 1, Number.NaN, Number.POSITIVE_INFINITY])(
-    '訪問数 %s は拒否する',
-    (value) => {
-      expect(searchBudgetSchema.safeParse({ visitLimit: value, durationLimitMs: 5000 }).success).toBe(false);
-    },
-  );
   it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])('探索時間 %s は拒否する', (value) => {
-    expect(searchBudgetSchema.safeParse({ visitLimit: 1, durationLimitMs: value }).success).toBe(false);
+    expect(searchDurationLimitSchema.safeParse(value).success).toBe(false);
   });
 });
 

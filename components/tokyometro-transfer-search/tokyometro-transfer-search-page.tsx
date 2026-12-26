@@ -523,7 +523,7 @@ export function TokyoMetroTransferSearchPage({
                   <Accordion.Panel>
                     <NumberInput
                       label="探索時間（ミリ秒）"
-                      description="正の整数で指定してください。訪問数の上限に達すると、指定時間より早く探索を終了する場合があります。"
+                      description="正の整数で指定してください。"
                       value={durationLimitMs}
                       onChange={setDurationLimitMs}
                       clampBehavior="none"

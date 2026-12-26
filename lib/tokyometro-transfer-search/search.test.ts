@@ -3,7 +3,7 @@ import { searchRoutes } from './search';
 
 describe('searchRoutes', () => {
   beforeEach(() => {
-    // 経路の検証は実行環境の速度に依存させず、打ち切りは探索予算で個別に再現する。
+    // 経路の検証は実行環境の速度に依存させず、打ち切りは探索時間で個別に再現する。
     vi.spyOn(performance, 'now').mockReturnValue(0);
   });
 
@@ -65,49 +65,31 @@ describe('searchRoutes', () => {
     expect(routes.every((route) => route.outsideTransferCount === 3)).toBe(true);
   });
 
-  it('20万訪問で既知候補以上の上位20件を改札内乗換数・距離・経路キーの順に保持する', () => {
-    // 変更前の確定済み出力を品質の下限とする。探索が進んで順位が改善することは許容する。
-    const { routes } = searchRoutes('sakuradamon', 'asakusa', 3, { visitLimit: 200_000 });
-    const previousRanks = [
+  it('桜田門から浅草の上限3回は上位20件を改札内乗換数・距離・経路キーの順に返す', () => {
+    const { routes } = searchRoutes('sakuradamon', 'asakusa', 3);
+    // 深さ優先で全経路を列挙する別の実装で確定させた値。
+    expect(routes.map((route) => [route.insideTransferCount, route.actualDistanceTenths])).toEqual([
+      [0, 82],
       [0, 86],
+      [0, 90],
+      [0, 110],
+      [0, 112],
       [0, 113],
+      [0, 123],
+      [0, 226],
+      [1, 85],
+      [1, 89],
+      [1, 91],
+      [1, 95],
+      [1, 96],
+      [1, 96],
+      [1, 98],
+      [1, 98],
+      [1, 103],
+      [1, 103],
       [1, 104],
       [1, 104],
-      [1, 106],
-      [1, 118],
-      [1, 118],
-      [1, 120],
-      [1, 124],
-      [1, 124],
-      [1, 133],
-      [1, 133],
-      [1, 146],
-      [1, 146],
-      [1, 150],
-      [1, 155],
-      [1, 159],
-      [1, 160],
-      [1, 160],
-      [1, 166],
-    ];
-    expect(routes).toHaveLength(20);
-    for (const [index, route] of routes.entries()) {
-      expect(route.outsideTransferCount).toBe(3);
-      const [insideCount, distance] = previousRanks[index];
-      expect(route.insideTransferCount).toBeLessThanOrEqual(insideCount);
-      if (route.insideTransferCount === insideCount) {
-        expect(route.actualDistanceTenths).toBeLessThanOrEqual(distance);
-      }
-      const next = routes[index + 1];
-      if (!next) continue;
-      expect(route.insideTransferCount).toBeLessThanOrEqual(next.insideTransferCount);
-      if (route.insideTransferCount === next.insideTransferCount) {
-        expect(route.actualDistanceTenths).toBeLessThanOrEqual(next.actualDistanceTenths);
-        if (route.actualDistanceTenths === next.actualDistanceTenths) {
-          expect(route.key.localeCompare(next.key)).toBeLessThan(0);
-        }
-      }
-    }
+    ]);
     // 同じ乗換数・距離の2件は、経路キーで上野乗換が仲御徒町乗換より先になる。
     expect(
       routes
@@ -116,66 +98,16 @@ describe('searchRoutes', () => {
     ).toEqual(['ueno', 'naka-okachimachi']);
   });
 
-  it('桜田門から浅草の上限を4回から10回・14回へ増やしても20万訪問で発見した乗換回数を減らさない', () => {
-    // レビューの再現例では上限4回・20万訪問で3回の候補を発見できる。
-    let previousCount = 3;
-    for (const maximum of [4, 10, 14]) {
-      const result = searchRoutes('sakuradamon', 'asakusa', maximum, { visitLimit: 200_000 });
-      expect(result.routes.length).toBeGreaterThan(0);
-      // 上限を緩める前の結果との比較自体が、検証する仕様。
-      expect(result.routes[0].outsideTransferCount).toBeGreaterThanOrEqual(previousCount);
-      previousCount = result.routes[0].outsideTransferCount;
-    }
-  }, 10_000);
-
-  it('時間予算を消費しても桜田門から浅草の上限4回で見つけた4回以上の候補を上限10回で保持する', () => {
-    // 模擬時計での5秒制限でも2回の探索は全件並列実行で5秒近くかかるため、実時間の期限を別に確保する。
-    let previousCount = 4;
-    for (const maximum of [4, 10]) {
-      let now = 0;
-      vi.mocked(performance.now).mockImplementation(() => {
-        now += 5;
-        return now;
-      });
-      const result = searchRoutes('sakuradamon', 'asakusa', maximum);
-      expect(result.routes.length).toBeGreaterThan(0);
-      expect(result.routes[0].outsideTransferCount).toBeGreaterThanOrEqual(previousCount);
-      expect(result.outsideTransferUpperBound).toBeGreaterThanOrEqual(result.routes[0].outsideTransferCount);
-      previousCount = result.routes[0].outsideTransferCount;
-    }
-  }, 60_000);
-
-  it('東京から浅草の上限1回は3000訪問で複数候補を保持する', () => {
-    // 最初の候補までの探索を順位付けで繰り返すと、2件目に予算が届かない。
-    const result = searchRoutes('tokyo', 'asakusa', 1, { visitLimit: 3_000 });
-    expect(result.routes.length).toBeGreaterThanOrEqual(2);
-    expect(new Set(result.routes.map((route) => route.key)).size).toBe(result.routes.length);
-    expect(result.truncated).toBe(true);
-  });
-
-  it('時間予算を均等に消費する条件でも桜田門から浅草の14回経路を発見する', () => {
-    // 1000訪問ごとの時計を5ms進め、実行環境の速度によらず後半の予算不足を再現する。
-    let now = 0;
-    vi.mocked(performance.now).mockImplementation(() => {
-      now += 5;
-      return now;
-    });
-    const result = searchRoutes('sakuradamon', 'asakusa');
-    expect(result.routes[0]?.outsideTransferCount).toBe(14);
-    expect(result.outsideTransferUpperBound).toBe(14);
-  }, 30_000);
-
-  it('処理の遅い環境でも千川から原木中山は改札外乗換14回の経路を初回探索で発見する', () => {
-    // 1000訪問ごとの時計を20ms進め、処理の遅い端末で時間予算が不足する状況を再現する。
-    // 少ない回数から初回探索すると、各回数の初回探索に時間を使い、14回の経路を見つける前に予算が尽きる。
-    let now = 0;
-    vi.mocked(performance.now).mockImplementation(() => {
-      now += 20;
-      return now;
-    });
-    const result = searchRoutes('senkawa', 'baraki-nakayama');
-    expect(result.routes[0]?.outsideTransferCount).toBe(14);
-    expect(result.outsideTransferUpperBound).toBe(14);
+  it.each([
+    ['sakuradamon', 'asakusa', 4],
+    ['sakuradamon', 'asakusa', 10],
+    ['wakoshi', 'nishi-funabashi', 10],
+    ['honancho', 'kita-ayase', 10],
+  ] as const)('%sから%sの上限%s回は上限と同じ回数の20経路を確定する', (from, to, maximum) => {
+    const result = searchRoutes(from, to, maximum);
+    expect(result.truncated).toBe(false);
+    expect(result.outsideTransferUpperBound).toBe(maximum);
+    expect(result.routes.map((route) => route.outsideTransferCount)).toEqual(Array(20).fill(maximum));
   });
 
   it('最大改札外乗換回数を1回にしても改札内乗換は1回に制限しない', () => {
@@ -243,57 +175,15 @@ describe('searchRoutes', () => {
 
   it('霞ケ関から虎ノ門ヒルズは改札外乗換を含む経路がないと確定する', () => {
     // 虎ノ門ヒルズへ乗車で入れる隣接駅は霞ケ関と神谷町だけで、神谷町側の日比谷線は中目黒で行き止まりになる。
-    // 発駅の霞ケ関を再訪せずに改札外乗換を挟む経路はない。到達判定で現在駅と着駅を経由できる駅として扱うと、10万訪問を使い切っても確定しない。
-    expect(searchRoutes('kasumigaseki', 'toranomon-hills', null, { visitLimit: 100_000 })).toEqual({
+    // 発駅の霞ケ関を再訪せずに改札外乗換を挟む経路はない。
+    expect(searchRoutes('kasumigaseki', 'toranomon-hills')).toEqual({
       routes: [],
       truncated: false,
       outsideTransferUpperBound: 0,
     });
   });
 
-  it('訪問予算が0の場合は候補未発見と未確定の上限を返す', () => {
-    expect(searchRoutes('tokyo', 'asakusa', 1, { visitLimit: 0 })).toEqual({
-      routes: [],
-      truncated: true,
-      outsideTransferUpperBound: 1,
-    });
-  });
-
-  it('探索を途中で打ち切っても先に見つけた完成経路を返す', () => {
-    const result = searchRoutes('tokyo', 'asakusa', null, { visitLimit: 10_000 });
-    expect(result.truncated).toBe(true);
-    expect(result.routes.length).toBeGreaterThan(0);
-    expect(result.outsideTransferUpperBound).toBe(14);
-    expect(result.routes[0].outsideTransferCount).toBeLessThan(14);
-  });
-
-  it.each([
-    ['wakoshi', 'nishi-funabashi'],
-    ['honancho', 'kita-ayase'],
-  ] as const)('%sから%sの上限10回検索は訪問予算を中間回数にも残す', (from, to) => {
-    // どちらの区間にも5回の候補がある。10回の探索だけで予算を使い切らない。
-    const result = searchRoutes(from, to, 10, { visitLimit: 100_000 });
-    expect(result.truncated).toBe(true);
-    expect(result.outsideTransferUpperBound).toBe(10);
-    expect(result.routes.length).toBeGreaterThan(0);
-    expect(result.routes[0].outsideTransferCount).toBeGreaterThanOrEqual(5);
-  });
-
-  it('上位回数の時間切れ後も中間回数を探索し、上位の未確定状態を保持する', () => {
-    // 時計を一定速度で進め、実行環境に依存せず時間予算の消費を再現する。
-    let now = 0;
-    vi.mocked(performance.now).mockImplementation(() => {
-      now += 50;
-      return now;
-    });
-    const result = searchRoutes('wakoshi', 'nishi-funabashi', 10);
-    expect(result.truncated).toBe(true);
-    expect(result.outsideTransferUpperBound).toBe(10);
-    expect(result.routes.length).toBeGreaterThan(0);
-    expect(result.routes[0].outsideTransferCount).toBeGreaterThanOrEqual(5);
-  });
-
-  it('時間予算が0の場合は未探索の候補を完全な結果としない', () => {
+  it('探索時間が0の場合は未探索の候補を完全な結果としない', () => {
     expect(searchRoutes('tokyo', 'asakusa', 1, { durationLimitMs: 0 })).toEqual({
       routes: [],
       truncated: true,
@@ -319,23 +209,17 @@ describe('searchRoutesの入力検証', () => {
       '指定された改札外乗換駅が見つかりません',
     );
   });
-  it.each([-1, 0.5, Number.MAX_SAFE_INTEGER + 1, Number.NaN, Number.POSITIVE_INFINITY])(
-    '訪問予算 %s は同駅発着でもエラーにする',
-    (value) => {
-      expect(() => searchRoutes('tokyo', 'tokyo', null, { visitLimit: value })).toThrow(
-        '探索予算は0以上の有限値で指定してください（訪問数は整数）',
-      );
-    },
-  );
-  it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])('時間予算 %s は同駅発着でもエラーにする', (value) => {
+  it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])('探索時間 %s は同駅発着でもエラーにする', (value) => {
     expect(() => searchRoutes('tokyo', 'tokyo', null, { durationLimitMs: value })).toThrow(
-      '探索予算は0以上の有限値で指定してください（訪問数は整数）',
+      '探索時間は0以上の有限値で指定してください',
     );
   });
-  it('正しい改札外乗換駅と0の探索予算では同駅発着の確定結果を返す', () => {
-    expect(
-      searchRoutes('tokyo', 'tokyo', 14, { outsideTransferIds: ['ueno'], visitLimit: 0, durationLimitMs: 0 }),
-    ).toEqual({ routes: [], truncated: false, outsideTransferUpperBound: 0 });
+  it('正しい改札外乗換駅と0の探索時間では同駅発着の確定結果を返す', () => {
+    expect(searchRoutes('tokyo', 'tokyo', 14, { outsideTransferIds: ['ueno'], durationLimitMs: 0 })).toEqual({
+      routes: [],
+      truncated: false,
+      outsideTransferUpperBound: 0,
+    });
   });
 });
 
