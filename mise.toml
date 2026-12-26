@@ -1,2 +1,55 @@
 [settings]
 idiomatic_version_file_enable_tools = ["node", "npm"]
+
+[tasks.setup]
+description = "依存パッケージをインストール"
+run = "npm ci"
+
+# run末尾の--は、`mise run test -- --watch`のように渡したオプションを、npmではなく各scriptに届けるために付ける
+[tasks.dev]
+description = "開発サーバーを起動"
+run = "npm run dev --"
+
+[tasks.build]
+description = "Cloudflare Workers向けにビルド"
+run = "npm run build --"
+
+[tasks.preview]
+description = "ビルド結果をローカルで配信"
+run = "npm run preview --"
+
+[tasks.test]
+description = "テストを実行"
+run = "npm run test --"
+
+[tasks.check]
+description = "型検査を実行"
+run = "npm run check --"
+
+[tasks.lint]
+description = "Lintと整形の問題を検査"
+run = "npm run lint --"
+
+[tasks."lint:fix"]
+description = "Lintと整形の問題を自動修正"
+run = "npm run lint:fix --"
+
+[tasks.format]
+description = "整形の問題を検査"
+run = "npm run format --"
+
+[tasks."format:fix"]
+description = "整形の問題を自動修正"
+run = "npm run format:fix --"
+
+[tasks.verify]
+description = "Lintと整形の自動修正、型検査、テストを順に実行"
+run = "npm run verify --"
+
+[tasks."generate:train-number-content"]
+description = "列車番号のMarkdownからTypeScriptファイルを生成"
+run = "npm run generate:train-number-content --"
+
+[tasks."check:train-number-content"]
+description = "列車番号の生成ファイルがMarkdownと一致するか検査"
+run = "npm run check:train-number-content --"

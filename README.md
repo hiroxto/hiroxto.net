@@ -2,38 +2,19 @@
 
 Code of hiroxto.net
 
-## ローカルでの確認
+## セットアップ
 
-開発中は `npm run dev` を実行し、`http://localhost:3000` にアクセスする。
-Cloudflare Workers 向けのビルドと配信を確認する場合は、次の順に実行する。
+[mise](https://mise.jdx.dev/)を事前にインストールする。
 
 ```sh
-npm run build
-npm run preview
+mise install
+mise run setup
 ```
 
-プレビューの接続先は起動時に表示される URL を使用する。
-これらのコマンドは本番環境へのデプロイを行わない。
+## 開発サーバーの起動
 
-OG URL とサイトマップの URL は、ローカル・プレビュー環境でも `https://hiroxto.net` を使用する。
-画面の表示・操作と内部リンクの遷移は、アクセスしたローカル・プレビュー環境で確認できる。
+`mise run dev`を実行すると`http://localhost:3000`で開発サーバーが起動する。
 
-## 静的生成とキャッシュ
-
-ページは vinext のビルド時に静的生成し、Workers Static Assets に配置したキャッシュから Worker が返す。
-`searchParams` を使う `/tools/tokyometro-transfer-search` は動的描画のため、アクセスのたびに Worker で描画する。
-静的ファイルは Workers Static Assets から配信する。
-メタ情報の生成でリクエストヘッダーを参照すると動的描画になるため、URL の基準には
-`lib/metadata/site-origin.ts` の固定値を使用する。
-
-このキャッシュには次の制約がある。
-
-- 読み取り専用で、ISR や `revalidatePath` などの再検証には対応しない。コンテンツの更新には再ビルドとデプロイが必要。
-- 保存するのはページ単位の応答だけで、`'use cache'` などのデータキャッシュには対応しない。使う場合は、`vite.config.ts` の `cache.data` に保存先を設定する必要がある。
-
-キャッシュは、Worker のコードや静的ファイルと一緒に、ビルド時に `.cloudflare/output` に生成される。
-デプロイには本番用、Preview にはプレビュー用のビルド結果が必要で、どちらも次のデプロイ用のコマンドの中でビルドされる。
-このため、Workers Builds のビルドコマンドは空にし、ほかのコマンドは次のように設定する。
-
-- デプロイコマンド: `npm run deploy`
-- プレビューコマンド: `npx vinext-cloudflare previews deploy`
+```sh
+mise run dev
+```
