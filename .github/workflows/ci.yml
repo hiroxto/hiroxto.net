@@ -40,7 +40,8 @@ jobs:
           sh "$installer" --ci
 
       - name: Install dependencies
-        run: npm ci
+        # mise runはPATHでmiseのshimsより前にあるディレクトリを優先するため、safe-chainのnpmが使われる。mise-actionのadd_shims_to_pathをfalseにすると、safe-chainで検査されなくなる
+        run: mise run setup
 
   test:
     needs: install
@@ -66,7 +67,7 @@ jobs:
           fail-on-cache-miss: true
 
       - name: Run Test
-        run: npm run test
+        run: mise run test
 
   lint:
     needs: install
@@ -92,7 +93,7 @@ jobs:
           fail-on-cache-miss: true
 
       - name: Run lint
-        run: npm run lint
+        run: mise run lint
 
   format:
     needs: install
@@ -118,7 +119,7 @@ jobs:
           fail-on-cache-miss: true
 
       - name: Run format
-        run: npm run format
+        run: mise run format
 
   type-check:
     needs: install
@@ -144,7 +145,7 @@ jobs:
           fail-on-cache-miss: true
 
       - name: Type Check
-        run: npm run check
+        run: mise run check
 
   build:
     needs: install
@@ -170,7 +171,7 @@ jobs:
           fail-on-cache-miss: true
 
       - name: Run build
-        run: npm run build
+        run: mise run build
 
   check-generated-content:
     needs: install
@@ -196,4 +197,4 @@ jobs:
           fail-on-cache-miss: true
 
       - name: Check generated content
-        run: npm run check:train-number-content
+        run: mise run check:train-number-content

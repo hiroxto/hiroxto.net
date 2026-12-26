@@ -22,7 +22,7 @@ function createGeneratedSource(markdownContent: string, sourceFileName: string):
   const suffixLine = hasTrailingNewline ? "].join('\\n')}\\n`;" : "].join('\\n')}`;";
 
   return [
-    `// This file is generated from ${sourceFileName} by \`npm run generate:train-number-content\`. Do not edit directly.`,
+    `// This file is generated from ${sourceFileName} by \`mise run generate:train-number-content\`. Do not edit directly.`,
     'export const content = `${[',
     formattedLines,
     suffixLine,
@@ -80,7 +80,7 @@ async function main(): Promise<void> {
   const messages = [...regenerationProblems, ...orphanProblems];
   if (regenerationProblems.length > 0) {
     messages.push(
-      'lib/train-number/content/*.md を編集し、npm run generate:train-number-content で再生成してください。',
+      'lib/train-number/content/*.md を編集し、mise run generate:train-number-content で再生成してください。',
     );
   }
   // 再生成では gen/*.ts を削除しないため、対応する Markdown がないファイルは手作業で削除する必要がある。
