@@ -23,13 +23,9 @@ describe('SiteSubpageFrame', () => {
   it('定義済みキーと独自の階層を指定すると順序を保ってリンクと現在地を表示すること', () => {
     renderWithMantine(
       <SiteSubpageFrame
-        items={[
-          'tools',
-          { label: '乗車券の経路作成', href: '/tools/fare-ticket-route-planner' },
-          { label: '保存済み経路' },
-        ]}
-        title="保存済み経路"
-        description="保存した経路の一覧と操作"
+        items={['tools', { label: '列車番号メモ', href: '/tools/train-number' }, { label: '2021年3月13日改正' }]}
+        title="2021年3月13日改正"
+        description="改正日ごとの列車番号"
       >
         <div>body</div>
       </SiteSubpageFrame>,
@@ -38,10 +34,10 @@ describe('SiteSubpageFrame', () => {
     expect(screen.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['Top page', '/'],
       ['Tools', '/tools'],
-      ['乗車券の経路作成', '/tools/fare-ticket-route-planner'],
+      ['列車番号メモ', '/tools/train-number'],
     ]);
-    expect(screen.queryByRole('link', { name: '保存済み経路' })).not.toBeInTheDocument();
-    expect(screen.getByText('保存済み経路', { selector: 'header p' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '2021年3月13日改正' })).not.toBeInTheDocument();
+    expect(screen.getByText('2021年3月13日改正', { selector: 'header p' })).toBeInTheDocument();
     expect(screen.getByText('body')).toBeInTheDocument();
   });
 

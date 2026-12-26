@@ -7,7 +7,6 @@ import { NotebookIcon } from '@phosphor-icons/react/dist/ssr/Notebook';
 import { PathIcon } from '@phosphor-icons/react/dist/ssr/Path';
 import { PhoneIcon } from '@phosphor-icons/react/dist/ssr/Phone';
 import { QrCodeIcon } from '@phosphor-icons/react/dist/ssr/QrCode';
-import { TicketIcon } from '@phosphor-icons/react/dist/ssr/Ticket';
 import { TrainIcon } from '@phosphor-icons/react/dist/ssr/Train';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -36,12 +35,6 @@ const tools = [
     title: '東京メトロ 改札外乗換経路作成',
     description: '東京メトロの改札外乗換経路を作成する',
     icon: PathIcon,
-  },
-  {
-    href: '/tools/fare-ticket-route-planner',
-    title: '乗車券の経路作成',
-    description: '複雑な経路の乗車券を作る際の補助ツール',
-    icon: TicketIcon,
   },
   {
     href: '/tools/cl-sound',
