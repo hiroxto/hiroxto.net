@@ -6,8 +6,26 @@ import type { DistanceCandidate } from '@/lib/carshare-rentacar-estimate-compari
 import { DistanceComparisonChart } from './distance-comparison-chart';
 
 const candidates: DistanceCandidate[] = [
-  { id: 'a', label: 'A', service: 'rentalCar', usageFee: 100, allDistance: false, toyotaPlan: '12', toyotaHours: '' },
-  { id: 'b', label: 'B', service: 'timesCar', usageFee: 102, allDistance: false, toyotaPlan: '12', toyotaHours: '' },
+  {
+    id: 'a',
+    label: 'A',
+    service: 'rentalCar',
+    usageFee: 100,
+    allDistance: false,
+    timesCarStage: '1-2',
+    toyotaPlan: '12',
+    toyotaHours: '',
+  },
+  {
+    id: 'b',
+    label: 'B',
+    service: 'timesCar',
+    usageFee: 102,
+    allDistance: false,
+    timesCarStage: '1-2',
+    toyotaPlan: '12',
+    toyotaHours: '',
+  },
 ];
 function renderChart(entries = candidates, gasolinePrice: number | string = 1) {
   return render(

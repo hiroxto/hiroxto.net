@@ -49,6 +49,7 @@ export function CarshareRentacarEstimateComparisonPage() {
           label: `${serviceDetails[service].label} ${number}`,
           usageFee: '',
           allDistance: false,
+          timesCarStage: '1-2',
           toyotaPlan: '12',
           toyotaHours: '',
         },

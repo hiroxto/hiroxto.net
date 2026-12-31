@@ -58,6 +58,7 @@ describe('CarshareRentacarEstimateComparisonPage', () => {
           label: '夜間',
           usageFee: 5000,
           allDistance: true,
+          timesCarStage: '1-2',
           toyotaPlan: '12',
           toyotaHours: '',
         },
@@ -68,6 +69,7 @@ describe('CarshareRentacarEstimateComparisonPage', () => {
           label: '昼間',
           usageFee: '',
           allDistance: false,
+          timesCarStage: '1-2',
           toyotaPlan: '12',
           toyotaHours: '',
         },
@@ -78,6 +80,7 @@ describe('CarshareRentacarEstimateComparisonPage', () => {
           label: '短時間',
           usageFee: '',
           allDistance: false,
+          timesCarStage: '1-2',
           toyotaPlan: 'short',
           toyotaHours: 3,
         },
@@ -198,6 +201,36 @@ describe('CarshareRentacarEstimateComparisonPage', () => {
     await user.click(first.getByRole('button', { name: 'タイムズカー 1を削除' }));
     expect(screen.queryByRole('region', { name: 'タイムズカー 1' })).not.toBeInTheDocument();
     expect(second.getByLabelText('カーシェア利用料金(円)')).toHaveValue('6,000');
+    expect(second.getByText('7,000円')).toBeInTheDocument();
+  });
+
+  it('タイムズカーのステージを候補ごとに選ぶと、選んだ候補だけ距離料金が割り引かれる', async () => {
+    const user = userEvent.setup();
+    render(
+      <MantineProvider env="test">
+        <CarshareRentacarEstimateComparisonPage />
+      </MantineProvider>,
+    );
+    await user.type(screen.getByLabelText('走行距離(km)'), '100');
+    await user.click(screen.getByRole('button', { name: 'タイムズカーを追加' }));
+    await user.click(screen.getByRole('button', { name: 'タイムズカーを追加' }));
+    const first = within(screen.getByRole('region', { name: 'タイムズカー 1' }));
+    const second = within(screen.getByRole('region', { name: 'タイムズカー 2' }));
+    await user.type(first.getByLabelText('カーシェア利用料金(円)'), '5000');
+    await user.type(second.getByLabelText('カーシェア利用料金(円)'), '5000');
+    const stage = second.getByRole('combobox', { name: 'タイムズカープログラムのステージ' });
+    expect(stage).toHaveValue('ステージ1・2（割引なし）');
+    expect(second.getByText('6,600円')).toBeInTheDocument();
+
+    await user.click(stage);
+    await user.click(screen.getByRole('option', { name: 'ステージ3（最大300円割引）' }));
+    expect(second.getByText('6,300円')).toBeInTheDocument();
+    await user.click(stage);
+    await user.click(screen.getByRole('option', { name: 'ステージ4（最大1,000円割引）' }));
+    expect(second.getByText('5,600円')).toBeInTheDocument();
+    expect(first.getByText('6,600円')).toBeInTheDocument();
+
+    await user.click(second.getByLabelText('ナイトパック等: 利用開始時から20円/km'));
     expect(second.getByText('7,000円')).toBeInTheDocument();
   });
 
