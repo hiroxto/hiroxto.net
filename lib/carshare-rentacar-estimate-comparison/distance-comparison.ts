@@ -22,6 +22,7 @@ export interface CheapestDistanceBand {
 }
 
 export const maximumChartDistanceKm = 10000;
+const timesCarSlopeChangeTenths = [200, 350, 700];
 
 /** グラフ専用の範囲。0〜10000km、0.1km刻み、下限より大きい上限を必要とする。既存の走行距離入力には適用しない。 */
 export function parseDistanceRange(min: InputValue, max: InputValue): DistanceRange | null {
@@ -47,7 +48,8 @@ export function parseDistanceRange(min: InputValue, max: InputValue): DistanceRa
  * 最安候補の組み合わせが変わるたびに区間を分ける。複数の候補が同額になる地点が1点だけでも、区間として保持する。
  * 比較対象が2候補未満の場合、最安区間は返さない。
  * 区間の端点には比較した地点を使う。料金曲線の厳密な交点は計算しない。
- * グラフの描画点は両端と範囲内の20km地点を含めて最大502点に絞る。最安区間は0.1km刻みの全地点を使って求める。
+ * グラフの描画点は両端と範囲内にあるタイムズカーの料金の傾きが変わる地点を含めて最大504点に絞る。
+ * 傾きは、距離料金が発生する20kmと、割引額を使い切る35km（ステージ3）・70km（ステージ4）で変わる。最安区間は0.1km刻みの全地点を使って求める。
  */
 export function compareDistances(input: {
   candidates: DistanceCandidate[];
@@ -83,7 +85,8 @@ export function compareDistances(input: {
   const candidateIds: string[] = [];
   for (let tenth = minTenth; tenth <= maxTenth; tenth++) {
     const distanceKm = tenth / 10;
-    const isDrawingPoint = (tenth - minTenth) % drawingStep === 0 || tenth === maxTenth || tenth === 200;
+    const isDrawingPoint =
+      (tenth - minTenth) % drawingStep === 0 || tenth === maxTenth || timesCarSlopeChangeTenths.includes(tenth);
     if (!isDrawingPoint && candidates.length < 2) continue;
 
     let lowest = Infinity;

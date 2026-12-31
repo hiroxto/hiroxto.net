@@ -8,6 +8,7 @@ function rental(id: string, usageFee: number): DistanceCandidate {
     service: 'rentalCar',
     usageFee,
     allDistance: false,
+    timesCarStage: '1-2',
     toyotaPlan: '12',
     toyotaHours: '',
   };
@@ -86,7 +87,7 @@ describe('compareDistances', () => {
   });
   it('描画点を省略しても0.1km刻みの短い同額帯を検出する', () => {
     const result = compare([rental('A', 100), times('B', 102)], 0, 500);
-    expect(result.points.length).toBeLessThanOrEqual(502);
+    expect(result.points.length).toBeLessThanOrEqual(504);
     expect(result.bands[1]).toEqual({ startKm: 1.5, endKm: 2.4, candidateIds: ['A', 'B'] });
     expect(result.points.at(-1)).toEqual({ distanceKm: 500, totals: [600, 9702] });
   });
@@ -103,6 +104,14 @@ describe('compareDistances', () => {
     expect(result.points).toEqual([
       { distanceKm: 0, totals: [1100, 5610, 101] },
       { distanceKm: 0.1, totals: [1100, 5612, 103] },
+    ]);
+  });
+  it('描画点の間隔が広くても、タイムズカーの料金の傾きが変わる地点を描画点に含める', () => {
+    const result = compare([{ ...times('A', 100), timesCarStage: '4' }], 0, 10000);
+    expect(result.points.length).toBeLessThanOrEqual(504);
+    expect(result.points.filter(({ distanceKm }) => [35, 70].includes(distanceKm))).toEqual([
+      { distanceKm: 35, totals: [100] },
+      { distanceKm: 70, totals: [100] },
     ]);
   });
   it('未入力候補を除外し1候補なら描画点のみ返し、閾値比較しない', () => {

@@ -14,6 +14,7 @@ const comparison: ComparisonSnapshot = {
       label: '東京店',
       usageFee: '',
       allDistance: true,
+      timesCarStage: '1-2',
       toyotaPlan: 'short',
       toyotaHours: 3,
     },
@@ -60,5 +61,17 @@ describe('比較条件の保存', () => {
     await useSavedComparisonStore.persist.rehydrate();
     expect(useSavedComparisonStore.getState().comparisons[0]?.comparison).toEqual(input);
     expect(JSON.parse(persisted as string).state).toEqual({ comparisons: expect.any(Array) });
+  });
+  it('ステージを持たないバージョン0の保存データを、ステージ1・2として読み込む', async () => {
+    const { timesCarStage: _, ...entry } = comparison.selected[0];
+    const saved = { id: 'saved', createdAtTs: 1, comparison: { ...comparison, selected: [entry] } };
+    localStorage.setItem(
+      'carshare-rentacar-saved-comparisons',
+      JSON.stringify({ state: { comparisons: [saved] }, version: 0 }),
+    );
+    await useSavedComparisonStore.persist.rehydrate();
+    expect(useSavedComparisonStore.getState().comparisons).toEqual([
+      { ...saved, comparison: { ...comparison, selected: [{ ...entry, timesCarStage: '1-2' }] } },
+    ]);
   });
 });

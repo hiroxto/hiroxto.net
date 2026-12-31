@@ -1,4 +1,9 @@
-import type { InputValue, ServiceId, ToyotaPlan } from '@/lib/carshare-rentacar-estimate-comparison/service-estimate';
+import type {
+  InputValue,
+  ServiceId,
+  TimesCarStage,
+  ToyotaPlan,
+} from '@/lib/carshare-rentacar-estimate-comparison/service-estimate';
 
 export interface ComparisonEntry {
   id: string;
@@ -7,12 +12,13 @@ export interface ComparisonEntry {
   label: string;
   usageFee: InputValue;
   allDistance: boolean;
+  timesCarStage: TimesCarStage;
   toyotaPlan: ToyotaPlan;
   toyotaHours: InputValue;
 }
 
 export type ComparisonEntryChanges = Partial<
-  Pick<ComparisonEntry, 'label' | 'usageFee' | 'allDistance' | 'toyotaPlan' | 'toyotaHours'>
+  Pick<ComparisonEntry, 'label' | 'usageFee' | 'allDistance' | 'timesCarStage' | 'toyotaPlan' | 'toyotaHours'>
 >;
 
 export interface ComparisonSnapshot {
