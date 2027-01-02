@@ -6,7 +6,6 @@ const sitemapEntries = [
   { path: '/tools', changeFrequency: 'yearly', priority: 0.2 },
   { path: '/tools/cl-sound', changeFrequency: 'yearly', priority: 0.8 },
   { path: '/tools/dtmf', changeFrequency: 'yearly', priority: 0.8 },
-  { path: '/tools/epgs-recorded-name', changeFrequency: 'yearly', priority: 0.2 },
   { path: '/tools/qr-code-gen', changeFrequency: 'yearly', priority: 0.8 },
   { path: '/tools/swarm-checkin-regulation-checker', changeFrequency: 'yearly', priority: 0.8 },
   { path: '/tools/carshare-rentacar-estimate-comparison', changeFrequency: 'yearly', priority: 0.8 },
